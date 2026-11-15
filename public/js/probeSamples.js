@@ -131,7 +131,26 @@ export function formatProbeSampleCount(count, expectedCount, coveragePct) {
 export function formatProbeLookbackStatus(row) {
   if (!row) return { text: '—', warn: false, title: '' };
   var fullTitle = warningForRow(row) || '';
-  if (row.fromServer) {
+  if (row.fromServer || row.useServerCoverage) {
+    if (row.useServerCoverage) {
+      if (row.expectedCount === 0 && row.count === 0) {
+        return { text: 'Server · closed', warn: true, title: fullTitle };
+      }
+      if (row.lowCoverage && row.coveragePct != null) {
+        return {
+          text: 'Server · ' + row.coveragePct + '% (need ≥' + PROBE_LOW_COVERAGE_PCT + '%)',
+          warn: true,
+          title: fullTitle || 'Server probe buffer (same as rules engine)'
+        };
+      }
+      if (row.coveragePct != null) {
+        return {
+          text: 'Server · ' + row.coveragePct + '% ready',
+          warn: false,
+          title: fullTitle || 'Server probe buffer (same as rules engine)'
+        };
+      }
+    }
     var serverText = row.count > 0 ? 'Server buffer · ' + row.count + ' samples' : 'Collecting on server…';
     return {
       text: serverText,

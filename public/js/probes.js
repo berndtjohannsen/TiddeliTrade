@@ -494,15 +494,39 @@ export function initProbes(socket, state, log) {
       );
     }
     overviewProbesDetail.innerHTML = lines.join('<br>');
-    overviewProbesDetail.title = 'In-market coverage per probe window (≥85% = ready for rules warmup)';
+    overviewProbesDetail.title = state.rulesEngineRunning
+      ? 'Server probe coverage (same buffer as rules engine; ≥85% = deals allowed)'
+      : 'In-market coverage per probe window (≥85% = ready for rules warmup)';
   }
 
   function applyServerProbeSnapshot(msg) {
     if (!msg || !msg.probes) return;
-    if (!probePayloadEpicMatches(msg.epic)) return;
+    if (msg.epic != null && !probePayloadEpicMatches(msg.epic)) return;
     state.serverProbeSnapshot = { dayStart: msg.dayStart != null ? msg.dayStart : null, probes: msg.probes };
+    if (msg.probeCoverage) state.serverProbeCoverage = msg.probeCoverage;
     if (state.serverProbeSnapshot.dayStart != null) state.dayStartBuy = state.serverProbeSnapshot.dayStart;
     scheduleChartRepaint();
+  }
+
+  function coverageRowsFromServer(serverCov) {
+    if (!serverCov) return null;
+    var keys = ['short', 'medium', 'long'];
+  var out = {};
+    for (var ki = 0; ki < keys.length; ki++) {
+      var k = keys[ki];
+      var row = serverCov[k];
+      if (!row) continue;
+      out[k] = {
+        probe: k,
+        label: k.charAt(0).toUpperCase() + k.slice(1),
+        count: row.count,
+        expectedCount: row.expectedCount,
+        coveragePct: row.coveragePct,
+        lowCoverage: row.lowCoverage,
+        useServerCoverage: true
+      };
+    }
+    return out;
   }
 
   function render() {
@@ -554,9 +578,16 @@ export function initProbes(socket, state, log) {
       shortTrendVal = trendFromServerProbe(sp.short);
       mediumTrendVal = trendFromServerProbe(sp.medium);
       longTrendVal = trendFromServerProbe(sp.long);
-      coverage = analyzeProbeCoverage(history, now, p.short, p.medium, p.long, filterOpts);
-      for (var svi = 0; svi < coverage.rows.length; svi++) {
-        coverageByProbe[coverage.rows[svi].probe] = coverage.rows[svi];
+      var serverCovRows = state.rulesEngineRunning && state.serverProbeCoverage
+        ? coverageRowsFromServer(state.serverProbeCoverage)
+        : null;
+      if (serverCovRows) {
+        coverageByProbe = serverCovRows;
+      } else {
+        coverage = analyzeProbeCoverage(history, now, p.short, p.medium, p.long, filterOpts);
+        for (var svi = 0; svi < coverage.rows.length; svi++) {
+          coverageByProbe[coverage.rows[svi].probe] = coverage.rows[svi];
+        }
       }
     } else {
       shortStats = computeStats(shortSamp);
@@ -728,7 +759,9 @@ export function initProbes(socket, state, log) {
   socket.on('live_probe_stats', applyServerProbeSnapshot);
 
   socket.on('live_rules_status', function (msg) {
-    if (msg && msg.probes) applyServerProbeSnapshot(msg);
+    if (!msg) return;
+    if (msg.probeCoverage) state.serverProbeCoverage = msg.probeCoverage;
+    if (msg.probes) applyServerProbeSnapshot(msg);
   });
 
   socket.on('probes_backfill', function (payload) {

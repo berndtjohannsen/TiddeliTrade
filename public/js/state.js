@@ -68,6 +68,8 @@ export const state = {
   scheduledCloseByDealId: Object.create(null),
   /** Server probe stats (rules panel + probes panel while stream/rules active). */
   serverProbeSnapshot: null,
+  /** Server probe coverage % (rules engine buffer; used in Overview when rules run). */
+  serverProbeCoverage: null,
   /** Live chart markers from transaction log (open/close). */
   liveChartTradeMarkers: []
 };

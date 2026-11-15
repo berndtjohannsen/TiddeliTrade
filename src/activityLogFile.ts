@@ -5,8 +5,17 @@
 import fs from 'fs';
 import path from 'path';
 
-const APP_LOG_PATH = path.join(process.cwd(), 'app.log');
-const MAX_BYTES = 2 * 1024 * 1024;
+/** Survives container recreate when TIDDELI_DATA_DIR / APP_LOG_PATH point at the volume. */
+function resolveAppLogPath(): string {
+  if (process.env.APP_LOG_PATH) return process.env.APP_LOG_PATH;
+  const dataDir = process.env.TIDDELI_DATA_DIR;
+  if (dataDir) return path.join(dataDir, 'app.log');
+  return path.join(process.cwd(), 'app.log');
+}
+
+const APP_LOG_PATH = resolveAppLogPath();
+/** ~8 MB — enough for a trading week after tail trim. */
+const MAX_BYTES = 8 * 1024 * 1024;
 
 function lineBytes(line: string): Buffer {
   return Buffer.from(line.endsWith('\n') ? line : line + '\n', 'utf-8');

@@ -1214,7 +1214,12 @@ export function registerSocketHandlers(io: Server): void {
   function emitLiveProbeStatsIfReady(epic: string): void {
     const probeSnap = getLiveProbeStatsSnapshot(epic);
     if (!probeSnap) return;
-    io.emit('live_probe_stats', { epic, dayStart: probeSnap.dayStart, probes: probeSnap.probes });
+    io.emit('live_probe_stats', {
+      epic,
+      dayStart: probeSnap.dayStart,
+      probes: probeSnap.probes,
+      probeCoverage: probeSnap.probeCoverage,
+    });
   }
 
   /** Fill probe windows at 1 Hz with last quote when IG sends no merge (flat market). Rules still use live ticks only. */
@@ -1837,7 +1842,12 @@ export function registerSocketHandlers(io: Server): void {
       }
       const stats = getLiveProbeStatsSnapshot(epic);
       if (stats) {
-        socket.emit('live_probe_stats', { epic, dayStart: stats.dayStart, probes: stats.probes });
+        socket.emit('live_probe_stats', {
+          epic,
+          dayStart: stats.dayStart,
+          probes: stats.probes,
+          probeCoverage: stats.probeCoverage,
+        });
         io.emit(
           'log',
           `Probes: reconnect stats short=${stats.probes.short.count} medium=${stats.probes.medium.count} long=${stats.probes.long.count}`

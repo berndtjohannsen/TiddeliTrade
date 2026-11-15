@@ -29,6 +29,16 @@ import {
 import { resolveDynamicStopLossSettings, shouldOmitTakeProfitForDeal } from './dynamicStopLoss';
 import { getInstrumentSettings } from './backtestMarketSnapshot';
 import type { ClientSentiment } from './priceRecorder';
+import {
+  ensureStreamDiagFields,
+  formatProbeCoverageForWire,
+  formatProbeCoverageLogLine,
+  maybeLogRecordingDaySummary,
+  maybeLogStreamDiagnostics,
+  recordStreamDiagTick,
+  resetStreamDiagAfterGap,
+  type StreamDiagRuntime,
+} from './probeStreamDiagnostics';
 
 const RULE_GROUP_ORDER = ['long', 'medium', 'short', 'other'] as const;
 const DEAL_ATTEMPT_COOLDOWN_MS = 8000;
@@ -73,10 +83,18 @@ export type LiveRulesEngineDeps = {
   emitStatus: (payload: LiveRulesStatusPayload) => void;
 };
 
+export type LiveProbeCoverageWire = {
+  count: number;
+  expectedCount: number;
+  coveragePct: number | null;
+  lowCoverage: boolean;
+};
+
 export type LiveProbeStatsPayload = {
   epic: string;
   dayStart: number | null;
   probes: { short: ProbeStats; medium: ProbeStats; long: ProbeStats };
+  probeCoverage?: Record<'short' | 'medium' | 'long', LiveProbeCoverageWire>;
 };
 
 export type LiveRulesStatusPayload = {
@@ -90,9 +108,10 @@ export type LiveRulesStatusPayload = {
   haltedForLoss?: boolean;
   dayStart?: number | null;
   probes?: LiveProbeStatsPayload['probes'];
+  probeCoverage?: LiveProbeStatsPayload['probeCoverage'];
 };
 
-type EpicRuntime = {
+type EpicRuntime = StreamDiagRuntime & {
   tracker: ProbeWindowTracker | null;
   configKey: string;
   lastSampleTs: number;
@@ -444,23 +463,38 @@ function getRuntime(epic: string): EpicRuntime {
       lossHandlingWatchDayKey: null,
       streamSamples: [],
       lastProbeWarmupLogMs: 0,
+      diagTicks: [],
+      lastStreamDiagLogMs: 0,
+      lastRecordingSummaryDayKey: null,
     };
+    ensureStreamDiagFields(rt);
     runtimeByEpic.set(epic, rt);
   }
   return rt;
 }
 
+function serverProbeCoverage(
+  rt: EpicRuntime,
+  filterOpts: ProbeSampleFilterOpts,
+  pm: { short: number; medium: number; long: number },
+  now: number
+) {
+  return analyzeProbeCoverage(rt.samplesForCoverage, now, pm.short, pm.medium, pm.long, filterOpts);
+}
+
 function formatProbeWarmupLine(
   probeReady: { ready: boolean; detail: string },
   rt: EpicRuntime,
-  pm: { short: number; medium: number; long: number }
+  pm: { short: number; medium: number; long: number },
+  coverageLine?: string
 ): string {
   const buf = rt.samplesForCoverage.length;
   const periods = `S${pm.short}/M${pm.medium}/L${pm.long}m`;
   const detail = probeReady.detail.trim() || 'lookbacks filling';
+  const cov = coverageLine ? ` · server ${coverageLine}` : '';
   return (
     `Rules: probe warmup — deals blocked (${detail}) · buffer ${buf} samples · ` +
-    `periods ${periods} (need ≥${PROBE_LOW_COVERAGE_PCT}%)`
+    `periods ${periods} (need ≥${PROBE_LOW_COVERAGE_PCT}%)${cov}`
   );
 }
 
@@ -470,7 +504,8 @@ function emitProbeWarmupLogs(
   rt: EpicRuntime,
   pm: { short: number; medium: number; long: number },
   probeReady: { ready: boolean; detail: string },
-  now: number
+  now: number,
+  coverageLine?: string
 ): void {
   const wasReady = rt.lastLoggedProbesReady;
   const isReady = probeReady.ready;
@@ -488,7 +523,7 @@ function emitProbeWarmupLogs(
   const firstBlocked = wasReady === undefined;
   const duePeriodic = now - rt.lastProbeWarmupLogMs >= PROBE_WARMUP_LOG_INTERVAL_MS;
   if (becameBlocked || firstBlocked || duePeriodic) {
-    deps.log(formatProbeWarmupLine(probeReady, rt, pm));
+    deps.log(formatProbeWarmupLine(probeReady, rt, pm, coverageLine));
     rt.lastLoggedProbesReady = false;
     rt.lastProbeWarmupLogMs = now;
   }
@@ -575,6 +610,7 @@ function resetProbeBuffersAfterStreamGap(rt: EpicRuntime): void {
   rt.dayStartBuy = null;
   rt.lastLoggedProbesReady = undefined;
   rt.lastProbeWarmupLogMs = 0;
+  resetStreamDiagAfterGap(rt);
 }
 
 function probesReadyForRules(
@@ -647,6 +683,7 @@ function advanceServerProbesFromTick(
     isServerRulesEngineEnabled(cfg, epic)
   ) {
     const cleared = rt.samplesForCoverage.length;
+    maybeLogStreamDiagnostics(deps.log, rt, now, true);
     resetProbeBuffersAfterStreamGap(rt);
     deps.log(
       `Rules: stream gap ${Math.round((now - lastBufTs) / 1000)}s — probe lookbacks reset ` +
@@ -696,6 +733,9 @@ function advanceServerProbesFromTick(
   if (rt.dayStartBuy == null && sample.probeEligible) {
     rt.dayStartBuy = tick.offer;
   }
+  recordStreamDiagTick(rt, tick, filterOpts, now);
+  maybeLogRecordingDaySummary(deps.log, rt, epic, now);
+  maybeLogStreamDiagnostics(deps.log, rt, now, false);
   return { rt, probes, trend };
 }
 
@@ -740,8 +780,11 @@ export async function onLiveRulesStreamTick(
   const ruleSets = baseConfig.ruleSets || [];
   const allRules = ruleSets.flatMap((rs) => rs.rules.filter((r) => r.enabled !== false));
   const probeReady = probesReadyForRules(cfg, inst, allRules, rt, filterOpts, pm);
+  const covReport = serverProbeCoverage(rt, filterOpts, pm, now);
+  const coverageLine = formatProbeCoverageLogLine(covReport.rows);
+  const probeCoverageWire = formatProbeCoverageForWire(covReport.rows);
   if (isProbeWarmupRequired(cfg, inst) && ruleNeedsProbeStats(allRules)) {
-    emitProbeWarmupLogs(deps, rt, pm, probeReady, now);
+    emitProbeWarmupLogs(deps, rt, pm, probeReady, now, probeReady.ready ? undefined : coverageLine);
   }
 
   const ctx: LiveRulesEvalContext = {
@@ -792,6 +835,7 @@ export async function onLiveRulesStreamTick(
     haltedForLoss: lossHalted,
     dayStart: rt.dayStartBuy,
     probes,
+    probeCoverage: probeCoverageWire,
   });
 
   if (pass && !blocked && (!rt.prevRulesPass || rt.prevBlocked)) {
@@ -914,9 +958,16 @@ export function getLiveProbeSeedForEpic(
 export function getLiveProbeStatsSnapshot(epic: string): Omit<LiveProbeStatsPayload, 'epic'> | null {
   const rt = ensureRuntimeProbeState(epic);
   if (!rt?.tracker) return null;
+  const deps = liveRulesDepsRef;
+  const cfg = loadConfig();
+  const pm = probeMinutes(cfg);
+  const filterOpts = deps?.getProbeFilterOpts(epic) ?? { is24_7: false };
+  const now = Date.now();
+  const cov = serverProbeCoverage(rt, filterOpts, pm, now);
   return {
     dayStart: rt.dayStartBuy,
     probes: rt.tracker.exportSnapshot(),
+    probeCoverage: formatProbeCoverageForWire(cov.rows),
   };
 }
 
@@ -977,6 +1028,7 @@ export function buildLiveRulesStatusPayload(
   }
 
   const probeReady = probesReadyForRules(cfg, inst, allRules, rt, filterOpts, pm);
+  const covReport = serverProbeCoverage(rt, filterOpts, pm, now);
   const lossPaused = isPausedOnLoss(rt, now);
   const lossHalted = isLossHaltedToday(rt, now, tz);
   const scheduleBlocked = !isWithinScheduleWindow(now, baseConfig);
@@ -997,6 +1049,7 @@ export function buildLiveRulesStatusPayload(
     haltedForLoss: lossHalted,
     dayStart: rt.dayStartBuy,
     probes: rt.tracker.exportSnapshot(),
+    probeCoverage: formatProbeCoverageForWire(covReport.rows),
   };
 }
 

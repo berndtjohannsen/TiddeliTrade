@@ -23,5 +23,6 @@ ln -sf "$DATA_DIR/transactions.json" /app/transactions.json
 ln -sf "$DATA_DIR/scheduled-closes.json" /app/scheduled-closes.json
 
 export PRICE_RECORDS_DB="${PRICE_RECORDS_DB:-$DATA_DIR/price_records.db}"
+export APP_LOG_PATH="${APP_LOG_PATH:-$DATA_DIR/app.log}"
 
 exec "$@"

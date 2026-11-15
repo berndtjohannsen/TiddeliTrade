@@ -647,6 +647,10 @@ export function initTradingRules(
   var sessionRulesText = document.getElementById('tradeSessionRulesText');
   var overviewStreamValue = document.getElementById('tradeOverviewStreamValue');
   var overviewStreamDetail = document.getElementById('tradeOverviewStreamDetail');
+  var overviewEngineHeadline = document.getElementById('tradeOverviewEngineHeadline');
+  var overviewEngineSubline = document.getElementById('tradeOverviewEngineSubline');
+  var overviewDealsValue = document.getElementById('tradeOverviewDealsValue');
+  var overviewDealsDetail = document.getElementById('tradeOverviewDealsDetail');
   var navRulesBadge = document.getElementById('appNavTradeRulesBadge');
   var rulesStartModal = document.getElementById('rulesStartModal');
   var rulesStartModalSummary = document.getElementById('rulesStartModalSummary');
@@ -1028,7 +1032,9 @@ export function initTradingRules(
       return 'Next window ' + ui.scheduleText;
     }
     if (ui.key === 'armed-probes') return 'Start price stream (Trade tab)';
-    if (ui.key === 'armed-warmup') return 'Probe lookbacks filling — see Overview';
+    if (ui.key === 'armed-warmup') {
+      return lastProbesWarmupDetail || 'Probe windows must reach ~85% on the server';
+    }
     if (ui.key === 'active') return 'Monitoring conditions';
     if (canManualTrade()) return 'Manual trading available';
     if (isIgLoggedInLocal()) return 'Stop rules to trade manually';
@@ -1065,6 +1071,151 @@ export function initTradingRules(
     if (st === 'connecting') return { key: 'connecting' };
     if (st === 'disconnected') return { key: 'disconnected' };
     return { key: 'stopped' };
+  }
+
+  /** Open positions + working orders vs max parallel (rules engine slots). */
+  function formatOpenDealsOverview() {
+    var positions = state.currentPositions || [];
+    var orders = state.currentWorkingOrders || [];
+    var used = countOpenDealSlots();
+    var max = getMaxParallelDeals();
+    var parts = [];
+    if (positions.length) {
+      parts.push(positions.length + ' position' + (positions.length !== 1 ? 's' : ''));
+    }
+    if (orders.length) {
+      parts.push(orders.length + ' working order' + (orders.length !== 1 ? 's' : ''));
+    }
+    var detail = parts.length ? parts.join(' · ') : 'No open positions or orders';
+    if (state.rulesDealPending) {
+      detail = 'Rules deal pending IG sync · ' + detail;
+    } else if (state.dealInProgress) {
+      detail = 'Deal in progress · ' + detail;
+    }
+    return {
+      value: used + ' / ' + max,
+      detail: detail
+    };
+  }
+
+  /**
+   * Primary Overview headline when rules are running (or idle).
+   * @returns {{ headline: string, subline: string, tone: string }}
+   */
+  function formatOverviewEngineStatus(ui) {
+    if (ui.key === 'stopped') {
+      return {
+        headline: 'Rules off',
+        subline: isIgLoggedInLocal()
+          ? 'Start rules above or trade manually in the Deal panel.'
+          : 'Connect from Home, then start rules or trade manually.',
+        tone: 'idle'
+      };
+    }
+    if (ui.key === 'paused') {
+      return {
+        headline: 'Paused after loss',
+        subline: 'Resuming in ' + ui.pauseSec + 's — no new deals until pause ends.',
+        tone: 'paused'
+      };
+    }
+    if (ui.key === 'halted-loss') {
+      return {
+        headline: 'Halted for today',
+        subline: 'Loss limit reached — rules resume on the next calendar day.',
+        tone: 'halted'
+      };
+    }
+    if (ui.key === 'armed-probes') {
+      return {
+        headline: 'Waiting for price stream',
+        subline: 'Live IG prices are required — open Trade while logged in or start the stream.',
+        tone: 'probes'
+      };
+    }
+    if (ui.key === 'armed-warmup') {
+      var warm = (lastProbesWarmupDetail || '').trim();
+      return {
+        headline: 'Waiting for probes',
+        subline: warm || 'Server probe windows need ~85% in-market coverage before deals.',
+        tone: 'warmup'
+      };
+    }
+    if (ui.key === 'armed-schedule') {
+      if (ui.scheduleExpired) {
+        return {
+          headline: 'Schedule expired',
+          subline: 'Today-only schedule ended — update rules or stop the engine.',
+          tone: 'halted'
+        };
+      }
+      if (ui.doneForToday) {
+        return {
+          headline: 'Done for today',
+          subline: 'Schedule window closed — no new deals until tomorrow (engine stays armed).',
+          tone: 'waiting'
+        };
+      }
+      if (ui.beforeOpen) {
+        return {
+          headline: 'Waiting for schedule',
+          subline: 'Market opens ' + (ui.scheduleText || '—') + ' — rules armed, no deals yet.',
+          tone: 'waiting'
+        };
+      }
+      return {
+        headline: 'Waiting for schedule',
+        subline: 'Outside trading window — next: ' + (ui.scheduleText || '—'),
+        tone: 'waiting'
+      };
+    }
+    if (ui.key === 'active') {
+      if (state.dealInProgress) {
+        return {
+          headline: 'Placing deal…',
+          subline: 'IG order in flight — engine waits before the next attempt.',
+          tone: 'waiting'
+        };
+      }
+      if (state.rulesDealPending) {
+        return {
+          headline: 'Waiting for IG confirmation',
+          subline: 'Rules deal submitted — syncing positions list.',
+          tone: 'waiting'
+        };
+      }
+      var used = countOpenDealSlots();
+      var max = getMaxParallelDeals();
+      if (used >= max) {
+        return {
+          headline: 'Waiting for open slot',
+          subline: used + ' of ' + max + ' parallel slots in use — close a position or order to open another.',
+          tone: 'waiting'
+        };
+      }
+      if (state.pendingRulesPositionEpic) {
+        return {
+          headline: 'Syncing new position',
+          subline: 'Rules deal accepted — waiting for positions list to update.',
+          tone: 'waiting'
+        };
+      }
+      return {
+        headline: 'Rules active — monitoring',
+        subline:
+          'Open slots ' +
+          used +
+          ' / ' +
+          max +
+          ' · deals when rule conditions match and probes are ready.',
+        tone: 'active'
+      };
+    }
+    return {
+      headline: 'Rules armed',
+      subline: formatRulesSessionDetail(ui),
+      tone: 'waiting'
+    };
   }
 
   function formatStreamOverviewUi() {
@@ -1157,8 +1308,32 @@ export function initTradingRules(
       sessionRulesLabel.className = rulesSessionValueClass(ui);
     }
     if (sessionRulesText) {
-      sessionRulesText.textContent = formatRulesSessionDetail(ui);
+      sessionRulesText.textContent = rulesEngineRunning ? '' : formatRulesSessionDetail(ui);
       sessionRulesText.className = 'trade-overview-rules-detail';
+    }
+    var engineUi = formatOverviewEngineStatus(ui);
+    if (overviewEngineHeadline) {
+      overviewEngineHeadline.textContent = engineUi.headline;
+      overviewEngineHeadline.className =
+        'trade-overview-engine-headline trade-overview-engine-headline--' + engineUi.tone;
+    }
+    if (overviewEngineSubline) {
+      overviewEngineSubline.textContent = engineUi.subline;
+    }
+    var dealsUi = formatOpenDealsOverview();
+    if (overviewDealsValue) {
+      overviewDealsValue.textContent = dealsUi.value;
+      var slotsFull = rulesEngineRunning && countOpenDealSlots() >= getMaxParallelDeals();
+      var dealsClass = 'trade-session-status-value--stopped';
+      if (rulesEngineRunning) {
+        dealsClass = slotsFull ? 'trade-session-status-value--connecting' : 'trade-session-status-value--running';
+      } else if (countOpenDealSlots() > 0) {
+        dealsClass = 'trade-session-status-value--running';
+      }
+      overviewDealsValue.className = 'trade-session-status-value ' + dealsClass;
+    }
+    if (overviewDealsDetail) {
+      overviewDealsDetail.textContent = dealsUi.detail;
     }
     var streamUi = formatStreamOverviewUi();
     if (overviewStreamValue) {
@@ -1841,7 +2016,7 @@ export function initTradingRules(
       else line += ' • next window ' + ui.scheduleText;
     }
     if (ui.key === 'armed-probes') line += ' • Price stream not running';
-    if (ui.key === 'armed-warmup') line += ' • Probe lookbacks filling (Overview)';
+    if (ui.key === 'armed-warmup') line += ' • Waiting for probes';
     if (rulesEngineRunning && sleepPreventionStatus) line += ' • ' + sleepPreventionStatus;
     return line;
   }
@@ -1980,7 +2155,7 @@ export function initTradingRules(
       else if (allEnabledRules.length === 0) status = 'Enable at least one rule';
       else if (needsProbes && !getProbeValuesFn()) status = 'Waiting for probe data';
       else if (probesWarmupBlocked && ruleNeedsLiveProbeStats(allEnabledRules)) {
-        status = 'Probe lookbacks not ready — no deals yet (see Overview)';
+        status = 'Probe lookbacks not ready — no deals yet';
       }
       else if (needsPrices && (state.currentBid == null || state.currentOffer == null)) status = 'Waiting for prices';
       else if (needsNowTrend && state.currentTrend == null) status = 'Waiting for price updates (now.trend)';
@@ -2003,7 +2178,7 @@ export function initTradingRules(
         status = 'Conditions met – halted for today (loss), resumes tomorrow';
       }
       else if (pass && probesWarmupBlocked) {
-        status = 'Conditions met — probe lookbacks not ready (Overview), no new deal';
+        status = 'Conditions met — probe lookbacks not ready, no new deal';
       }
       else if (pass && !blocked) {
         var willFireThisTick = !prevRulesPass || prevBlocked;
@@ -2929,6 +3104,7 @@ export function initTradingRules(
     if (!msg) return;
     if (msg.probesDetail != null) lastProbesWarmupDetail = msg.probesDetail || '';
     if (typeof msg.probesReady === 'boolean') lastProbesReadyForRules = msg.probesReady;
+    if (msg.probeCoverage) state.serverProbeCoverage = msg.probeCoverage;
     if (typeof msg.pauseRemainingSec === 'number') serverPauseRemainingSec = Math.max(0, msg.pauseRemainingSec);
     if (typeof msg.haltedForLoss === 'boolean') serverHaltedForLoss = msg.haltedForLoss;
     if (msg.probes) {

@@ -284,6 +284,34 @@
   line-height: 1.45;
   color: rgb(148 163 184);
 }
+/* Overview — rules engine headline */
+.trade-overview-engine-primary {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.625rem;
+  border: 1px solid rgb(51 65 85 / 0.55);
+  background: rgb(15 23 42 / 0.45);
+}
+.trade-overview-engine-headline {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: rgb(226 232 240);
+}
+.trade-overview-engine-headline--idle { color: rgb(148 163 184); }
+.trade-overview-engine-headline--warmup { color: rgb(251 191 36); }
+.trade-overview-engine-headline--waiting { color: rgb(251 191 36); }
+.trade-overview-engine-headline--active { color: rgb(52 211 153); }
+.trade-overview-engine-headline--paused { color: rgb(251 191 36); }
+.trade-overview-engine-headline--halted { color: rgb(248 113 113); }
+.trade-overview-engine-headline--probes { color: rgb(56 189 248); }
+.trade-overview-engine-subline {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgb(148 163 184);
+}
 .trade-session-status-inner {
   display: flex;
   flex-direction: column;
@@ -338,6 +366,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
   }
+}
+@media (min-width: 640px) {
+  .trade-session-status-grid--overview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .trade-session-status-grid--overview .trade-session-status-block--span {
+    grid-column: auto;
+  }
+}
+.trade-session-status-grid--overview .trade-session-status-block--span {
+  grid-column: 1 / -1;
 }
 .trade-session-status-block {
   display: flex;

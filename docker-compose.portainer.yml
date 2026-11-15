@@ -12,6 +12,7 @@ services:
     environment:
       PORT: "3000"
       TIDDELI_DATA_DIR: /app/data
+      APP_LOG_PATH: /app/data/app.log
       NODE_ENV: production
     volumes:
       - tiddelitrade-data:/app/data

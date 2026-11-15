@@ -462,7 +462,19 @@
             </div>
           </div>
         </div>
-        <div class="trade-session-status-grid mb-3">
+        <!-- Primary rules-engine status (human headline; detail tiles below) -->
+        <div id="tradeOverviewEnginePrimary" class="trade-overview-engine-primary" aria-labelledby="tradeOverviewEngineHeadline">
+          <p id="tradeOverviewEngineHeadline" class="trade-overview-engine-headline trade-overview-engine-headline--idle">Rules off</p>
+          <p id="tradeOverviewEngineSubline" class="trade-overview-engine-subline">Connect and start rules when you are ready.</p>
+        </div>
+        <div class="trade-session-status-grid trade-session-status-grid--overview mb-3">
+          <div class="trade-session-status-block">
+            <span class="trade-session-status-block-label">Open deals</span>
+            <div class="trade-session-status-block-body">
+              <span id="tradeOverviewDealsValue" class="trade-session-status-value trade-session-status-value--stopped">—</span>
+              <span id="tradeOverviewDealsDetail" class="trade-session-status-detail">—</span>
+            </div>
+          </div>
           <div class="trade-session-status-block">
             <span class="trade-session-status-block-label">Price stream</span>
             <div class="trade-session-status-block-body">
@@ -470,7 +482,7 @@
               <span id="tradeOverviewStreamDetail" class="trade-session-status-detail">—</span>
             </div>
           </div>
-          <div class="trade-session-status-block">
+          <div class="trade-session-status-block trade-session-status-block--span">
             <span class="trade-session-status-block-label">Probe lookbacks</span>
             <div id="tradeOverviewProbesDetail" class="trade-session-status-detail font-mono text-[11px] leading-relaxed">—</div>
           </div>
@@ -1132,7 +1144,7 @@
     <div id="logWindow" class="app-float-modal-panel app-log-modal-panel flex flex-col bg-slate-950 border border-slate-700 rounded-xl shadow-2xl font-mono text-[10px] leading-tight text-slate-500" style="height: 320px;" aria-label="Activity log">
       <div class="app-float-modal-header shrink-0">
         <h2 id="appLogModalTitle" class="text-sm font-semibold text-slate-300">Log</h2>
-        <p class="text-[10px] text-slate-500 mt-0.5">Server messages (rules, probes, deals). Saved to <span class="font-mono">app.log</span> on the machine running TiddeliTrade — not the Deals or Recording logs.</p>
+        <p class="text-[10px] text-slate-500 mt-0.5">Server messages (rules, probes, deals). Saved on disk as <span class="font-mono">app.log</span> (Docker: next to <span class="font-mono">price_records.db</span> on the data volume) — survives container restarts. Not the Deals or Recording logs.</p>
         <div class="flex items-center gap-2">
           <a href="/api/app-log.txt" class="px-2 py-1 rounded text-xs bg-slate-700 hover:bg-slate-600 text-slate-300 no-underline" download title="Download persisted server log">Download</a>
           <button type="button" id="appLogClearBtn" class="px-2 py-1 rounded text-xs bg-slate-800 hover:bg-slate-700 text-slate-400" data-tooltip="Clear this window only — app.log on disk is unchanged">Clear</button>
