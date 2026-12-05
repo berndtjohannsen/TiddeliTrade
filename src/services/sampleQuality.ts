@@ -435,3 +435,93 @@ export function analyzeSampleQuality(
     days,
   };
 }
+
+/** Analyse sample quality one calendar day at a time (avoids loading millions of rows at once). */
+export function analyzeSampleQualityBatched(
+  dayKeys: string[],
+  loadDaySamples: (day: string) => RecordedSample[],
+  options?: SampleQualityOptions
+): SampleQualityReport {
+  const opts: Required<SampleQualityOptions> = {
+    expectedIntervalMs: options?.expectedIntervalMs ?? DEFAULT_INTERVAL_MS,
+    sparseDayThreshold: options?.sparseDayThreshold ?? DEFAULT_SPARSE_THRESHOLD,
+    lowCoveragePct: options?.lowCoveragePct ?? DEFAULT_LOW_COVERAGE_PCT,
+  };
+  const days: SampleQualityDayRow[] = [];
+  let totalSamples = 0;
+  for (const day of Array.from(new Set(dayKeys)).filter(Boolean).sort()) {
+    const batch = loadDaySamples(day);
+    totalSamples += batch.length;
+    days.push(analyzeDaySamples(day, batch, opts));
+  }
+  let gapsOver5s = 0;
+  let gapsOver30s = 0;
+  let gapsOver60s = 0;
+  let maxGapMs = 0;
+  let estimatedMissingSamples = 0;
+  let largeMidJumpCount = 0;
+  let invalidSpreadCount = 0;
+  const summaryWarnings: string[] = [];
+  for (const d of days) {
+    gapsOver5s += d.gapsOver5s;
+    gapsOver30s += d.gapsOver30s;
+    gapsOver60s += d.gapsOver60s;
+    if (d.maxGapMs > maxGapMs) maxGapMs = d.maxGapMs;
+    estimatedMissingSamples += d.estimatedMissingSamples;
+    largeMidJumpCount += d.largeMidJumpCount;
+    invalidSpreadCount += d.invalidSpreadCount;
+  }
+  const sparseDays = days.filter((d) => d.count < opts.sparseDayThreshold);
+  if (sparseDays.length > 0) {
+    const names = sparseDays.map((d) => `${d.day} (${d.count.toLocaleString()})`).join(', ');
+    summaryWarnings.push(
+      `${sparseDays.length} sparse day(s) under ${opts.sparseDayThreshold.toLocaleString()} samples: ${names}`
+    );
+  }
+  const lowCoverageDays = days.filter((d) => d.spanMs > 60000 && d.coveragePct < opts.lowCoveragePct);
+  if (lowCoverageDays.length > 0 && lowCoverageDays.length !== sparseDays.length) {
+    summaryWarnings.push(
+      `${lowCoverageDays.length} day(s) with gaps in recording (under ${opts.lowCoveragePct}% of active time span)`
+    );
+  }
+  if (gapsOver60s > 0) {
+    summaryWarnings.push(
+      `Recording interrupted: ${gapsOver60s} gap(s) over 1 minute (longest ${formatGapMs(maxGapMs)}). Rules using short/medium probes may behave differently across gaps.`
+    );
+  } else if (gapsOver30s > 0) {
+    summaryWarnings.push(
+      `${gapsOver30s} recording gap(s) over 30 seconds (longest ${formatGapMs(maxGapMs)})`
+    );
+  } else if (gapsOver5s > 5) {
+    summaryWarnings.push(`${gapsOver5s} recording gap(s) over 5 seconds — chart may show visible jumps`);
+  }
+  if (estimatedMissingSamples > 100) {
+    summaryWarnings.push(
+      `~${estimatedMissingSamples.toLocaleString()} missing seconds estimated (expected 1 sample/sec)`
+    );
+  }
+  if (largeMidJumpCount > 0) {
+    summaryWarnings.push(`${largeMidJumpCount} unusually large price step(s) — treat with caution near those times`);
+  }
+  if (invalidSpreadCount > 0) {
+    summaryWarnings.push(`${invalidSpreadCount} sample(s) with invalid bid/offer`);
+  }
+  const hasWarnings = summaryWarnings.length > 0 || days.some((d) => d.warnings.length > 0);
+  if (!hasWarnings && totalSamples > 0) {
+    summaryWarnings.push('No major recording anomalies detected for the analysed period.');
+  }
+  return {
+    hasWarnings,
+    summaryWarnings,
+    totalSamples,
+    dayCount: days.length,
+    gapsOver5s,
+    gapsOver30s,
+    gapsOver60s,
+    maxGapMs,
+    estimatedMissingSamples,
+    largeMidJumpCount,
+    invalidSpreadCount,
+    days,
+  };
+}

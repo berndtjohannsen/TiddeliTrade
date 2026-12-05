@@ -100,7 +100,11 @@ import {
   unregisterDynamicStopLoss,
   peekDynamicStopLossForDeal,
 } from '../services/dynamicStopLoss';
-import { analyzeSampleQuality, DEFAULT_GAP_PRUNE_LOW_COVERAGE_PCT, type SampleQualityReport } from '../services/sampleQuality';
+import {
+  analyzeSampleQualityBatched,
+  DEFAULT_GAP_PRUNE_LOW_COVERAGE_PCT,
+  type SampleQualityReport,
+} from '../services/sampleQuality';
 import {
   advanceLiveStreamProbes,
   ensureRuntimeProbeState,
@@ -3042,8 +3046,9 @@ export function registerSocketHandlers(io: Server): void {
           endOfPeriod: allTrades.filter((t) => t.exitReason === 'endOfPeriod').length,
         };
         const ruleBlockerCounts = mergeBlockerAggregateMap(blockerAggregate);
-        const qualitySamples = getRecordedSamplesFiltered(epic, { days });
-        const sampleQuality = analyzeSampleQuality(qualitySamples);
+        const sampleQuality = analyzeSampleQualityBatched(days, (day) =>
+          getRecordedSamplesFiltered(epic, { days: [day] })
+        );
         emitFinalReport(
           enrichReportDailyAnalytics(
             {
@@ -3258,8 +3263,9 @@ export function registerSocketHandlers(io: Server): void {
         endOfPeriod: allTrades.filter((t) => t.exitReason === 'endOfPeriod').length,
       };
       const ruleBlockerCounts = mergeBlockerAggregateMap(blockerAggregate);
-      const qualitySamples = getRecordedSamplesFiltered(epic, { days });
-      const sampleQuality = analyzeSampleQuality(qualitySamples);
+      const sampleQuality = analyzeSampleQualityBatched(days, (day) =>
+        getRecordedSamplesFiltered(epic, { days: [day] })
+      );
       emitFinalReport(
         enrichReportDailyAnalytics(
           {

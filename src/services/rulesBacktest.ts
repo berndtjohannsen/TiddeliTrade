@@ -317,14 +317,114 @@ type BacktestPriceSample = {
 
 type ProbeWindowEntry = { mid: number; spread: number; ts: number };
 
+const EMPTY_PROBE_STATS: Omit<ProbeStats, 'trendDir' | 'trendPct' | 'periodStartBuy' | 'periodStartSell'> = {
+  min: null, max: null, range: null, avg: null, stdDev: null, avgSpread: null, count: 0,
+};
+
+/** Rolling probe window with O(1) stats per tick (backtest-safe for 80k+ samples/day). */
+class ProbeRollingWindow {
+  private entries: ProbeWindowEntry[] = [];
+  private head = 0;
+  private minIdx: number[] = [];
+  private maxIdx: number[] = [];
+  private sumMid = 0;
+  private sumMidSq = 0;
+  private sumSpread = 0;
+  private count = 0;
+
+  push(entry: ProbeWindowEntry): void {
+    const idx = this.entries.length;
+    this.entries.push(entry);
+    this.count += 1;
+    this.sumMid += entry.mid;
+    this.sumMidSq += entry.mid * entry.mid;
+    this.sumSpread += entry.spread || 0;
+    while (this.minIdx.length > 0 && this.entries[this.minIdx[this.minIdx.length - 1]!].mid >= entry.mid) {
+      this.minIdx.pop();
+    }
+    this.minIdx.push(idx);
+    while (this.maxIdx.length > 0 && this.entries[this.maxIdx[this.maxIdx.length - 1]!].mid <= entry.mid) {
+      this.maxIdx.pop();
+    }
+    this.maxIdx.push(idx);
+  }
+
+  trimBefore(minTs: number): void {
+    while (this.head < this.entries.length && this.entries[this.head]!.ts < minTs) {
+      this.evictHead();
+    }
+    this.compactIfNeeded();
+  }
+
+  private evictHead(): void {
+    const e = this.entries[this.head]!;
+    this.count -= 1;
+    this.sumMid -= e.mid;
+    this.sumMidSq -= e.mid * e.mid;
+    this.sumSpread -= e.spread || 0;
+    if (this.minIdx.length > 0 && this.minIdx[0] === this.head) this.minIdx.shift();
+    if (this.maxIdx.length > 0 && this.maxIdx[0] === this.head) this.maxIdx.shift();
+    this.head += 1;
+  }
+
+  private compactIfNeeded(): void {
+    if (this.head < 4096 || this.head < this.entries.length / 2) return;
+    const offset = this.head;
+    this.entries = this.entries.slice(offset);
+    this.head = 0;
+    this.minIdx = this.minIdx.map((i) => i - offset);
+    this.maxIdx = this.maxIdx.map((i) => i - offset);
+  }
+
+  statsSnapshot(): ProbeStats {
+    if (this.count <= 0 || this.minIdx.length === 0 || this.maxIdx.length === 0) {
+      return {
+        ...EMPTY_PROBE_STATS,
+        periodStartBuy: null,
+        periodStartSell: null,
+        trendDir: null,
+        trendPct: null,
+      };
+    }
+    const first = this.entries[this.head]!;
+    const last = this.entries[this.entries.length - 1]!;
+    const min = this.entries[this.minIdx[0]!]!.mid;
+    const max = this.entries[this.maxIdx[0]!]!.mid;
+    const avg = this.sumMid / this.count;
+    const variance = this.count > 1
+      ? (this.sumMidSq - (this.sumMid * this.sumMid) / this.count) / (this.count - 1)
+      : 0;
+    const stdDev = this.count > 1 ? Math.sqrt(Math.max(0, variance)) : 0;
+    const spread = first.spread || 0;
+    const trend = computeTrend([first, last]);
+    return {
+      min,
+      max,
+      range: max - min,
+      avg,
+      stdDev,
+      avgSpread: this.sumSpread / this.count,
+      count: this.count,
+      periodStartBuy: first.mid + spread / 2,
+      periodStartSell: first.mid - spread / 2,
+      trendDir: trend?.dir ?? null,
+      trendPct: trend?.pct ?? null,
+    };
+  }
+
+  activeEntries(): ProbeWindowEntry[] {
+    return this.entries.slice(this.head);
+  }
+}
+
 /** Incremental short/medium/long probe windows — O(1) per tick instead of rescanning history. */
 export class ProbeWindowTracker {
   private readonly shortMs: number;
   private readonly mediumMs: number;
   private readonly longMs: number;
-  private readonly short: ProbeWindowEntry[] = [];
-  private readonly medium: ProbeWindowEntry[] = [];
-  private readonly long: ProbeWindowEntry[] = [];
+  private readonly short = new ProbeRollingWindow();
+  private readonly medium = new ProbeRollingWindow();
+  private readonly long = new ProbeRollingWindow();
 
   constructor(config: BacktestConfig) {
     this.shortMs = config.probeShortMinutes * 60 * 1000;
@@ -339,19 +439,15 @@ export class ProbeWindowTracker {
       if (sample.ts >= nowTs - this.mediumMs) this.medium.push(entry);
       if (sample.ts >= nowTs - this.shortMs) this.short.push(entry);
     }
-    this.trimBefore(this.long, nowTs - this.longMs);
-    this.trimBefore(this.medium, nowTs - this.mediumMs);
-    this.trimBefore(this.short, nowTs - this.shortMs);
+    this.long.trimBefore(nowTs - this.longMs);
+    this.medium.trimBefore(nowTs - this.mediumMs);
+    this.short.trimBefore(nowTs - this.shortMs);
     return this.snapshot();
-  }
-
-  private trimBefore(arr: ProbeWindowEntry[], minTs: number): void {
-    while (arr.length > 0 && arr[0].ts < minTs) arr.shift();
   }
 
   /** Eligible samples in the long probe window — for reconnect seeding browser charts. */
   exportSeedSamples(): Array<{ ts: number; mid: number; spread: number }> {
-    return this.long.map((e) => ({ ts: e.ts, mid: e.mid, spread: e.spread }));
+    return this.long.activeEntries().map((e) => ({ ts: e.ts, mid: e.mid, spread: e.spread }));
   }
 
   /** Current short/medium/long stats (same as live rules evaluation). */
@@ -360,19 +456,10 @@ export class ProbeWindowTracker {
   }
 
   private snapshot(): { short: ProbeStats; medium: ProbeStats; long: ProbeStats } {
-    const shortStats = computeStats(this.short);
-    const mediumStats = computeStats(this.medium);
-    const longStats = computeStats(this.long);
-    const shortPeriodStart = computePeriodStart(this.short);
-    const mediumPeriodStart = computePeriodStart(this.medium);
-    const longPeriodStart = computePeriodStart(this.long);
-    const shortTrend = computeTrend(this.short);
-    const mediumTrend = computeTrend(this.medium);
-    const longTrend = computeTrend(this.long);
     return {
-      short: { ...shortStats, ...shortPeriodStart, trendDir: shortTrend?.dir ?? null, trendPct: shortTrend?.pct ?? null },
-      medium: { ...mediumStats, ...mediumPeriodStart, trendDir: mediumTrend?.dir ?? null, trendPct: mediumTrend?.pct ?? null },
-      long: { ...longStats, ...longPeriodStart, trendDir: longTrend?.dir ?? null, trendPct: longTrend?.pct ?? null },
+      short: this.short.statsSnapshot(),
+      medium: this.medium.statsSnapshot(),
+      long: this.long.statsSnapshot(),
     };
   }
 }
