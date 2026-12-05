@@ -68,7 +68,7 @@ export interface BacktestConfig {
   rules?: Rule[];
   /** Per-direction rule sets. Evaluation order: BUY first, then SELL. When provided, backtestRuleSets filters which to use. */
   ruleSets?: RuleSetConfig[];
-  /** Which rule sets to include in backtest. Order: BUY first, then SELL. Default ['BUY','SELL'] when ruleSets provided. */
+  /** Optional legacy filter. When omitted, all profile rule sets with enabled rules are used. */
   backtestRuleSets?: ('BUY' | 'SELL')[];
   probeShortMinutes: number;
   probeMediumMinutes: number;
@@ -111,6 +111,8 @@ export interface BacktestConfig {
   simulateIgAmendThrottle?: boolean;
   /** When false, allow rapid re-entries in sim. Default: same ~8s cooldown as live rules. */
   matchLiveDealCooldown?: boolean;
+  /** When false, leave position open at end of sample stream (live-like carry-over). Default true. */
+  closeOpenAtPeriodEnd?: boolean;
   /** Ms between deal attempts in backtest when matchLiveDealCooldown is on. */
   dealAttemptCooldownMs?: number;
   /** IG account currency code for optional simulated P/L in account currency. */
@@ -186,6 +188,19 @@ export function isWithinScheduleWindow(ts: number, config: ScheduleWindowConfig)
 /** True when schedule window blocks new entries at ts. Blank start/stop = never blocks. */
 export function isScheduleBlockingOpens(ts: number, config: BacktestConfig): boolean {
   return !isWithinScheduleWindow(ts, config);
+}
+
+/** BUY/SELL sets to evaluate — explicit filter or all profile sides with at least one enabled rule. */
+export function resolveActiveRuleSets(config: BacktestConfig): RuleSetConfig[] {
+  const sets = config.ruleSets ?? [];
+  if (sets.length === 0) return [];
+  const explicit = config.backtestRuleSets;
+  if (explicit && explicit.length > 0) {
+    return sets.filter((rs) => explicit.includes(rs.direction)) as RuleSetConfig[];
+  }
+  return sets.filter((rs) =>
+    (rs.rules ?? []).some((r) => r.enabled !== false)
+  ) as RuleSetConfig[];
 }
 
 /** Close minute (London) for the dealing session containing ts, or null if flat/unknown. */
@@ -1174,13 +1189,19 @@ export function runBacktestCarryOver(
   let consecutiveLossHaltDays = 0;
   onDayProgress?.(0, totalDays);
 
-  for (const blockDays of blocks) {
+  for (let blockIndex = 0; blockIndex < blocks.length; blockIndex++) {
+    const blockDays = blocks[blockIndex];
     const blockSamples: RecordedSample[] = [];
     for (const d of blockDays) {
       blockSamples.push(...(byDay.get(d) ?? []));
     }
     const blockDayCount = blockDays.length;
-    const report = runBacktest(blockSamples, config, (samplesDone, blockTotal, stats) => {
+    // Close at block end when data has a gap; on the final block keep open like live at end of history.
+    const isLastBlock = blockIndex === blocks.length - 1;
+    const blockConfig: BacktestConfig = isLastBlock
+      ? { ...config, closeOpenAtPeriodEnd: false }
+      : { ...config, closeOpenAtPeriodEnd: true };
+    const report = runBacktest(blockSamples, blockConfig, (samplesDone, blockTotal, stats) => {
       onSampleProgress?.(samplesDone, blockTotal, stats);
       const frac = blockTotal > 0 ? samplesDone / blockTotal : 1;
       const approxDays = daysProcessed + Math.floor(frac * blockDayCount);
@@ -1511,10 +1532,8 @@ export function runBacktest(
   let prevMid: number | null = null;
   const fallbackDayStartByLondon = fallbackDayStartByLondonDate(samples);
 
-  const useRuleSets = config.ruleSets && config.ruleSets.length > 0 && config.backtestRuleSets && config.backtestRuleSets.length > 0;
-  const activeRuleSets: RuleSetConfig[] = useRuleSets
-    ? (config.ruleSets!.filter((rs) => config.backtestRuleSets!.includes(rs.direction)) as RuleSetConfig[])
-    : [];
+  const activeRuleSets = resolveActiveRuleSets(config);
+  const useRuleSets = activeRuleSets.length > 0;
   const legacyRules = config.rules || [];
   const legacyDirection = inferDirection(config);
   const enabledLegacyRules = legacyRules.filter((r) => r.enabled !== false);
@@ -1854,8 +1873,8 @@ export function runBacktest(
     prevCanOpen = canOpenHere;
   }
 
-  // Always close at end of period (intraday day-end or carry-over block-end)
-  if (openPosition && samples.length > 0) {
+  // Close at period end unless live-like carry-over (open position may remain at last sample).
+  if (config.closeOpenAtPeriodEnd !== false && openPosition && samples.length > 0) {
     const last = samples[samples.length - 1];
     const exitPrice = openPosition.direction === 'BUY' ? last.bid : last.offer;
     const pnl = openPosition.direction === 'BUY'

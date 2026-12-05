@@ -369,7 +369,7 @@
 }
 @media (min-width: 640px) {
   .trade-session-status-grid--overview {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .trade-session-status-grid--overview .trade-session-status-block--span {
     grid-column: auto;

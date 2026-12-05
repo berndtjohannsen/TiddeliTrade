@@ -16,7 +16,7 @@ import {
   updateDynamicTpStatusDisplay,
   writeRulesDynamicSlScope
 } from './dynamicTpUi.js';
-import { PROBE_LOW_COVERAGE_PCT } from './probeSamples.js';
+import { PROBE_LOW_COVERAGE_PCT, serverProbeCoverageReady } from './probeSamples.js';
 
 var RULE_LEFT = [
   { value: 'Buy', label: 'Buy' },
@@ -363,14 +363,24 @@ export function captureBacktestStrategySnapshot() {
   };
 }
 
+/** Directions to simulate — from profile rule sets that have at least one enabled rule. */
+export function backtestRuleSetsFromRuleSets(ruleSets) {
+  if (!Array.isArray(ruleSets)) return ['BUY', 'SELL'];
+  var out = [];
+  for (var i = 0; i < ruleSets.length; i++) {
+    var rs = ruleSets[i];
+    if (!rs || (rs.direction !== 'BUY' && rs.direction !== 'SELL')) continue;
+    var rules = rs.rules || [];
+    var hasEnabled = false;
+    for (var j = 0; j < rules.length; j++) {
+      if (rules[j].enabled !== false) { hasEnabled = true; break; }
+    }
+    if (hasEnabled) out.push(rs.direction);
+  }
+  return out.length > 0 ? out : ['BUY', 'SELL'];
+}
+
 export function captureAnalyseOptionsFromDom(epic) {
-  var backtestBuy = document.getElementById('testRulesBacktestBuy');
-  var backtestSell = document.getElementById('testRulesBacktestSell');
-  var backtestRuleSets = [];
-  if (backtestBuy && backtestBuy.checked) backtestRuleSets.push('BUY');
-  if (backtestSell && backtestSell.checked) backtestRuleSets.push('SELL');
-  var modeRadio = document.querySelector('input[name="testRulesAnalysisMode"]:checked');
-  var intradayOnly = !modeRadio || modeRadio.value === 'intraday';
   var fromDateEl = document.getElementById('testRulesFromDate');
   var toDateEl = document.getElementById('testRulesToDate');
   var fromDate = fromDateEl && fromDateEl.value ? fromDateEl.value : null;
@@ -389,9 +399,7 @@ export function captureAnalyseOptionsFromDom(epic) {
   return {
     selectedDays: selectedDays.length > 0 ? selectedDays : null,
     fromDate: selectedDays.length > 0 ? null : fromDate,
-    toDate: selectedDays.length > 0 ? null : toDate,
-    intradayOnly: intradayOnly,
-    backtestRuleSets: backtestRuleSets.length > 0 ? backtestRuleSets : ['BUY', 'SELL']
+    toDate: selectedDays.length > 0 ? null : toDate
   };
 }
 
@@ -407,7 +415,7 @@ function sideToRuleSetPayload(side, direction, dsl) {
   };
 }
 
-export function buildPayloadFromStrategy(strategy, analyseOptions) {
+export function buildPayloadFromStrategy(strategy) {
   var dslBuy = strategy.dynamicSl && strategy.dynamicSl.buy;
   var dslSell = strategy.dynamicSl && strategy.dynamicSl.sell;
   return {
@@ -415,7 +423,6 @@ export function buildPayloadFromStrategy(strategy, analyseOptions) {
       sideToRuleSetPayload(strategy.ruleSets.buy, 'BUY', dslBuy),
       sideToRuleSetPayload(strategy.ruleSets.sell, 'SELL', dslSell)
     ],
-    backtestRuleSets: analyseOptions.backtestRuleSets,
     probeShortMinutes: strategy.probeShortMinutes,
     probeMediumMinutes: strategy.probeMediumMinutes,
     probeLongMinutes: strategy.probeLongMinutes,
@@ -547,12 +554,11 @@ function readEngineControlsFromDom() {
 export function getRulesForBacktest() {
   var engineControls = activeBacktestEngineControlsOverride || readEngineControlsFromDom();
   if (activeBacktestStrategyOverride) {
-    var opts = captureAnalyseOptionsFromDom(null);
-    var built = buildPayloadFromStrategy(activeBacktestStrategyOverride, opts);
+    var built = buildPayloadFromStrategy(activeBacktestStrategyOverride);
     return {
       rules: built.ruleSets[0].rules.concat(built.ruleSets[1].rules),
       ruleSets: built.ruleSets,
-      backtestRuleSets: built.backtestRuleSets,
+      backtestRuleSets: backtestRuleSetsFromRuleSets(built.ruleSets),
       probeShortMinutes: built.probeShortMinutes,
       probeMediumMinutes: built.probeMediumMinutes,
       probeLongMinutes: built.probeLongMinutes,
@@ -575,11 +581,6 @@ export function getRulesForBacktest() {
     { direction: 'BUY', rules: flattenRuleGroups(buyRg), dealSize: buySize ? (buySize.value.trim() || '1') : '1', takeProfit: isDynamicTpEnabled('buy') ? null : (buyTp && buyTp.value.trim() ? buyTp.value.trim() : null), stopLoss: buySl && buySl.value.trim() ? buySl.value.trim() : null, tpSlMode: buyMode ? buyMode.value : 'rate' },
     { direction: 'SELL', rules: flattenRuleGroups(sellRg), dealSize: sellSize ? (sellSize.value.trim() || '1') : '1', takeProfit: isDynamicTpEnabled('sell') ? null : (sellTp && sellTp.value.trim() ? sellTp.value.trim() : null), stopLoss: sellSl && sellSl.value.trim() ? sellSl.value.trim() : null, tpSlMode: sellMode ? sellMode.value : 'rate' }
   ];
-  var backtestBuy = document.getElementById('testRulesBacktestBuy');
-  var backtestSell = document.getElementById('testRulesBacktestSell');
-  var backtestRuleSets = [];
-  if (backtestBuy && backtestBuy.checked) backtestRuleSets.push('BUY');
-  if (backtestSell && backtestSell.checked) backtestRuleSets.push('SELL');
   var shortEl = document.getElementById('probeShortPeriod');
   var mediumEl = document.getElementById('probeMediumPeriod');
   var longEl = document.getElementById('probeLongPeriod');
@@ -589,7 +590,7 @@ export function getRulesForBacktest() {
   return {
     rules: ruleSets[0].rules.concat(ruleSets[1].rules),
     ruleSets: ruleSets,
-    backtestRuleSets: backtestRuleSets.length > 0 ? backtestRuleSets : ['BUY', 'SELL'],
+    backtestRuleSets: backtestRuleSetsFromRuleSets(ruleSets),
     probeShortMinutes: isNaN(short) || short < 1 ? 5 : Math.min(short, 1440),
     probeMediumMinutes: isNaN(medium) || medium < 1 ? 60 : Math.min(Math.max(medium, 1), 10080),
     probeLongMinutes: (isNaN(long) || long < 1 ? 24 : Math.min(long, 720)) * 60,
@@ -621,6 +622,9 @@ export function initTradingRules(
   var statusSellEl = document.getElementById('tradingRulesStatusSell');
   var engineStatusEl = document.getElementById('tradingRulesEngineStatus');
   var rulesNoProbesModal = document.getElementById('rulesNoProbesModal');
+  var rulesProfileGateModal = document.getElementById('rulesProfileGateModal');
+  var rulesProfileGateModalMessage = document.getElementById('rulesProfileGateModalMessage');
+  var rulesProfileGateModalOk = document.getElementById('rulesProfileGateModalOk');
   var rulesNoProbesCancel = document.getElementById('rulesNoProbesCancel');
   var rulesNoProbesRulesOnly = document.getElementById('rulesNoProbesRulesOnly');
   var rulesNoProbesWithProbes = document.getElementById('rulesNoProbesWithProbes');
@@ -628,6 +632,8 @@ export function initTradingRules(
   var rulesLockedMsgBuy = document.getElementById('tradingRulesLockedMsgBuy');
   var rulesLockedMsgSell = document.getElementById('tradingRulesLockedMsgSell');
   var dealEngineMsg = document.getElementById('dealEngineActiveMsg');
+  var dealProfileGateMsg = document.getElementById('dealProfileGateMsg');
+  var orderProfileGateMsg = document.getElementById('orderProfileGateMsg');
   var orderEngineMsg = document.getElementById('orderEngineActiveMsg');
   var pauseOnLossInput = document.getElementById('tradingRulesPauseOnLoss');
   var requireProbeWarmupCheck = document.getElementById('tradingRulesRequireProbeWarmup');
@@ -651,6 +657,8 @@ export function initTradingRules(
   var overviewEngineSubline = document.getElementById('tradeOverviewEngineSubline');
   var overviewDealsValue = document.getElementById('tradeOverviewDealsValue');
   var overviewDealsDetail = document.getElementById('tradeOverviewDealsDetail');
+  var overviewLogPlValue = document.getElementById('tradeOverviewLogPlValue');
+  var overviewLogPlDetail = document.getElementById('tradeOverviewLogPlDetail');
   var navRulesBadge = document.getElementById('appNavTradeRulesBadge');
   var rulesStartModal = document.getElementById('rulesStartModal');
   var rulesStartModalSummary = document.getElementById('rulesStartModalSummary');
@@ -679,6 +687,27 @@ export function initTradingRules(
   var rulesPlacedDealIds = Object.create(null);
   var baseEnabled = false;
   var rulesEngineRunning = false;
+  /** Optional gate: { allowed, message } before starting rules (saved trade profile). */
+  var getSavedProfileRunGate = null;
+
+  function hideRulesProfileGateModal() {
+    if (rulesProfileGateModal) {
+      rulesProfileGateModal.classList.add('hidden');
+      rulesProfileGateModal.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function showRulesProfileGateModal(message) {
+    var msg =
+      message ||
+      'Save or load a trade profile before starting rules.';
+    if (rulesProfileGateModalMessage) rulesProfileGateModalMessage.textContent = msg;
+    if (typeof log === 'function') log(msg);
+    if (rulesProfileGateModal) {
+      rulesProfileGateModal.classList.remove('hidden');
+      rulesProfileGateModal.setAttribute('aria-hidden', 'false');
+    }
+  }
 
   function hideRulesNoProbesModal() {
     if (rulesNoProbesModal) {
@@ -706,7 +735,32 @@ export function initTradingRules(
   /** Manual deal/order allowed when logged in and rules engine is not running. */
   function canManualTrade() {
     if (rulesEngineRunning || isPausedOnLoss()) return false;
-    return isIgLoggedInLocal();
+    if (!isIgLoggedInLocal()) return false;
+    var gate = checkSavedProfileRunGate();
+    return !!gate.allowed;
+  }
+
+  function syncManualTradeProfileGateMsg(configRunning, manualEnabled) {
+    var gate = checkSavedProfileRunGate();
+    var showGate =
+      !configRunning && !rulesEngineRunning && isIgLoggedInLocal() && !manualEnabled && gate && !gate.allowed;
+    var msg = (gate && gate.message) || 'Save or load a trade profile before manual trading.';
+    if (dealProfileGateMsg) {
+      if (showGate) {
+        dealProfileGateMsg.textContent = msg;
+        dealProfileGateMsg.classList.remove('hidden');
+      } else {
+        dealProfileGateMsg.classList.add('hidden');
+      }
+    }
+    if (orderProfileGateMsg) {
+      if (showGate) {
+        orderProfileGateMsg.textContent = msg;
+        orderProfileGateMsg.classList.remove('hidden');
+      } else {
+        orderProfileGateMsg.classList.add('hidden');
+      }
+    }
   }
 
   function rulesRunningWithoutProbes() {
@@ -770,6 +824,8 @@ export function initTradingRules(
   /** Updated each engine tick — blocks deals until required probe windows pass coverage. */
   var lastProbesReadyForRules = true;
   var lastProbesWarmupDetail = '';
+  /** True after tab reconnect until live_rules_status (Overview uses server coverage meanwhile). */
+  var pendingServerRulesStatusSync = false;
   var serverPauseRemainingSec = 0;
   var serverHaltedForLoss = false;
   var triggerDealConfirmFn = typeof triggerDealConfirm === 'function' ? triggerDealConfirm : function () { return false; };
@@ -1013,7 +1069,17 @@ export function initTradingRules(
     }
     if (rulesRunningWithoutProbes()) return { key: 'armed-probes' };
     if (!lastProbesReadyForRules) {
+      if (pendingServerRulesStatusSync) {
+        var syncRules = collectActiveEnabledRules();
+        var syncHint = evaluateServerProbeCoverageHint(syncRules);
+        if (syncHint === 'unknown') {
+          return { key: 'status-refresh' };
+        }
+      }
       return { key: 'armed-warmup', warmupDetail: lastProbesWarmupDetail || 'probes filling' };
+    }
+    if (pendingServerRulesStatusSync) {
+      return { key: 'status-refresh' };
     }
     return { key: 'active' };
   }
@@ -1032,6 +1098,9 @@ export function initTradingRules(
       return 'Next window ' + ui.scheduleText;
     }
     if (ui.key === 'armed-probes') return 'Start price stream (Trade tab)';
+    if (ui.key === 'status-refresh') {
+      return 'Refreshing overview from server — rules on the server are not paused.';
+    }
     if (ui.key === 'armed-warmup') {
       return lastProbesWarmupDetail || 'Probe windows must reach ~85% on the server';
     }
@@ -1049,6 +1118,7 @@ export function initTradingRules(
     if (ui.key === 'armed-schedule' && ui.doneForToday) return 'Done';
     if (ui.key === 'armed-schedule' && ui.beforeOpen) return 'Waiting';
     if (ui.key === 'stopped') return 'Rules Stop';
+    if (ui.key === 'status-refresh') return 'Rules Active';
     return 'Armed';
   }
 
@@ -1056,6 +1126,7 @@ export function initTradingRules(
     if (ui.key === 'paused') return 'trade-overview-rules-label trade-overview-rules-label--paused';
     if (ui.key === 'halted-loss') return 'trade-overview-rules-label trade-overview-rules-label--done';
     if (ui.key === 'active') return 'trade-overview-rules-label trade-overview-rules-label--active';
+    if (ui.key === 'status-refresh') return 'trade-overview-rules-label trade-overview-rules-label--active';
     if (ui.key === 'stopped') return 'trade-overview-rules-label trade-overview-rules-label--stopped';
     if (ui.key === 'armed-schedule' && ui.scheduleExpired) return 'trade-overview-rules-label trade-overview-rules-label--expired';
     if (ui.key === 'armed-schedule' && ui.doneForToday) return 'trade-overview-rules-label trade-overview-rules-label--done';
@@ -1131,6 +1202,13 @@ export function initTradingRules(
         headline: 'Waiting for price stream',
         subline: 'Live IG prices are required — open Trade while logged in or start the stream.',
         tone: 'probes'
+      };
+    }
+    if (ui.key === 'status-refresh') {
+      return {
+        headline: 'Rules active on server',
+        subline: 'Refreshing overview from server — trading is not paused while this tab catches up.',
+        tone: 'active'
       };
     }
     if (ui.key === 'armed-warmup') {
@@ -1257,6 +1335,22 @@ export function initTradingRules(
     };
   }
 
+  function applyDealsLogNetToOverview(net) {
+    if (!overviewLogPlValue && !overviewLogPlDetail) return;
+    var n = net || { totalText: '—', detail: '—', plTone: 'neutral' };
+    if (overviewLogPlValue) {
+      overviewLogPlValue.textContent = n.totalText || '—';
+      var plClass = 'trade-session-status-value font-mono ';
+      if (n.plTone === 'up') plClass += 'text-emerald-500';
+      else if (n.plTone === 'down') plClass += 'text-red-500';
+      else plClass += 'trade-session-status-value--stopped';
+      overviewLogPlValue.className = plClass;
+    }
+    if (overviewLogPlDetail) {
+      overviewLogPlDetail.textContent = n.detail || '—';
+    }
+  }
+
   function updateTradeSessionUi() {
     var ui = getRulesUiMode();
     var probesUi = getProbesUiMode();
@@ -1291,9 +1385,9 @@ export function initTradingRules(
         'trade-rules-banner-schedule',
         'trade-rules-banner-armed'
       );
-      if (sessionActive) {
+        if (sessionActive) {
         sessionBanner.classList.add('trade-session-banner-live');
-        if (ui.key === 'active') sessionBanner.classList.add('trade-rules-banner-active');
+        if (ui.key === 'active' || ui.key === 'status-refresh') sessionBanner.classList.add('trade-rules-banner-active');
         else if (ui.key === 'paused') sessionBanner.classList.add('trade-rules-banner-paused');
         else if (ui.key === 'armed-schedule') sessionBanner.classList.add('trade-rules-banner-schedule');
         else sessionBanner.classList.add('trade-rules-banner-armed');
@@ -1344,6 +1438,13 @@ export function initTradingRules(
       overviewStreamDetail.textContent = streamUi.detail;
     }
     if (navRulesBadge) navRulesBadge.classList.toggle('hidden', !sessionActive);
+  }
+
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('tiddeli:transactions-updated', function (ev) {
+      var net = ev && ev.detail && ev.detail.net;
+      applyDealsLogNetToOverview(net);
+    });
   }
 
   function buildRulesStartModalSummary() {
@@ -1728,6 +1829,64 @@ export function initTradingRules(
    * Rules may start while probes fill; deals stay blocked until each required window meets coverage.
    * @returns {{ ready: boolean, detail: string }}
    */
+  /** Enabled rules for the running BUY/SELL sets (DOM snapshot). */
+  function collectActiveEnabledRules() {
+    var config = getConfig();
+    var runBuy = config.runRuleSets.indexOf('BUY') >= 0;
+    var runSell = config.runRuleSets.indexOf('SELL') >= 0;
+    var buyRules = config.ruleSets.buy && config.ruleSets.buy.rules ? config.ruleSets.buy.rules : [];
+    var sellRules = config.ruleSets.sell && config.ruleSets.sell.rules ? config.ruleSets.sell.rules : [];
+    var activeBuy = runBuy ? buyRules : [];
+    var activeSell = runSell ? sellRules : [];
+    return activeBuy.filter(function (r) { return r.enabled !== false; })
+      .concat(activeSell.filter(function (r) { return r.enabled !== false; }));
+  }
+
+  /** Server coverage hint while Overview waits for live_rules_status after reconnect. */
+  function evaluateServerProbeCoverageHint(allEnabledRules) {
+    if (!allEnabledRules || allEnabledRules.length === 0) return 'ready';
+    if (!ruleNeedsLiveProbeStats(allEnabledRules)) return 'ready';
+    if (!getRequireProbeWarmup()) return 'ready';
+    var need = getRequiredProbeHorizons(allEnabledRules);
+    if (!need.short && !need.medium && !need.long) return 'ready';
+    var ready = serverProbeCoverageReady(state.serverProbeCoverage, need);
+    if (ready === true) return 'ready';
+    if (ready === false) return 'warming';
+    return 'unknown';
+  }
+
+  function warmupDetailFromServerCoverage(allEnabledRules) {
+    var need = getRequiredProbeHorizons(allEnabledRules);
+    var cov = state.serverProbeCoverage;
+    if (!cov) return 'Probe lookbacks filling on server';
+    var waiting = [];
+    var keys = ['short', 'medium', 'long'];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (!need[k]) continue;
+      var row = cov[k];
+      if (row && row.lowCoverage) {
+        var pct = row.coveragePct != null ? row.coveragePct + '%' : 'low';
+        var label = k.charAt(0).toUpperCase() + k.slice(1);
+        waiting.push(label + ' (' + pct + ', need ≥' + PROBE_LOW_COVERAGE_PCT + '%)');
+      }
+    }
+    return waiting.length ? waiting.join('; ') : 'Probe lookbacks filling on server';
+  }
+
+  function applyServerProbeReadinessHint() {
+    if (!pendingServerRulesStatusSync || !rulesEngineRunning) return;
+    var rules = collectActiveEnabledRules();
+    var hint = evaluateServerProbeCoverageHint(rules);
+    if (hint === 'ready') {
+      lastProbesReadyForRules = true;
+      lastProbesWarmupDetail = '';
+    } else if (hint === 'warming') {
+      lastProbesReadyForRules = false;
+      lastProbesWarmupDetail = warmupDetailFromServerCoverage(rules);
+    }
+  }
+
   function evaluateProbesReadyForRules(allEnabledRules) {
     if (!allEnabledRules || allEnabledRules.length === 0) {
       return { ready: true, detail: '' };
@@ -1767,15 +1926,30 @@ export function initTradingRules(
     return { ready: true, detail: '' };
   }
 
-  /** Reset deal edge + client warmup flag until server sends fresh live_rules_status. */
-  function resetRulesPassMemoryForWarmup() {
+  /**
+   * Reset deal-edge memory; after reconnect, use server coverage — not “waiting for probes”.
+   * @param {'start'|'reconnect'} [mode]
+   */
+  function resetRulesPassMemoryForWarmup(mode) {
     prevRulesPass = false;
     prevBlocked = true;
-    if (rulesEngineRunning) {
+    if (!rulesEngineRunning) {
       lastProbesReadyForRules = false;
-      lastProbesWarmupDetail = 'syncing probe status…';
+      pendingServerRulesStatusSync = false;
+      return;
+    }
+    if (mode === 'start') {
+      pendingServerRulesStatusSync = false;
+      lastProbesReadyForRules = false;
+      lastProbesWarmupDetail = '';
+      return;
+    }
+    pendingServerRulesStatusSync = true;
+    applyServerProbeReadinessHint();
+    if (!lastProbesReadyForRules) {
+      lastProbesWarmupDetail = warmupDetailFromServerCoverage(collectActiveEnabledRules());
     } else {
-      lastProbesReadyForRules = false;
+      lastProbesWarmupDetail = '';
     }
   }
 
@@ -2005,9 +2179,9 @@ export function initTradingRules(
     }
     function dirStatus(enabled) {
       if (!enabled) return 'Off';
-      return ui.key === 'active' ? 'Active' : 'Armed';
+      return ui.key === 'active' || ui.key === 'status-refresh' ? 'Active' : 'Armed';
     }
-    var engineWord = ui.key === 'active' ? 'Active' : 'Armed';
+    var engineWord = ui.key === 'active' || ui.key === 'status-refresh' ? 'Active' : 'Armed';
     var line = 'Rules trading: ' + engineWord + ' • BUY: ' + dirStatus(getRulesBuyEnabled()) + ' • SELL: ' + dirStatus(getRulesSellEnabled());
     if (ui.key === 'armed-schedule') {
       if (ui.scheduleExpired) line += ' • schedule expired (today only)';
@@ -2016,6 +2190,7 @@ export function initTradingRules(
       else line += ' • next window ' + ui.scheduleText;
     }
     if (ui.key === 'armed-probes') line += ' • Price stream not running';
+    if (ui.key === 'status-refresh') line += ' • Refreshing overview';
     if (ui.key === 'armed-warmup') line += ' • Waiting for probes';
     if (rulesEngineRunning && sleepPreventionStatus) line += ' • ' + sleepPreventionStatus;
     return line;
@@ -2032,6 +2207,7 @@ export function initTradingRules(
       setDealEnabled(false);
       setOrderEnabledFn(false);
       setProbesBackfillEnabledFn(false);
+      syncManualTradeProfileGateMsg(true, false);
       if (dealEngineMsg) dealEngineMsg.classList.remove('hidden');
       if (orderEngineMsg) orderEngineMsg.classList.remove('hidden');
       var pausedStatus = formatCommonEngineStatus();
@@ -2051,6 +2227,7 @@ export function initTradingRules(
       setDealEnabled(false);
       setOrderEnabledFn(false);
       setProbesBackfillEnabledFn(false);
+      syncManualTradeProfileGateMsg(true, false);
       if (dealEngineMsg) dealEngineMsg.classList.remove('hidden');
       if (orderEngineMsg) orderEngineMsg.classList.remove('hidden');
       if (engineStatusEl) {
@@ -2067,25 +2244,39 @@ export function initTradingRules(
 
     if (!config.running) {
       var manualEnabled = canManualTrade();
+      var profileGate = checkSavedProfileRunGate();
       setDealEnabled(manualEnabled);
       setOrderEnabledFn(manualEnabled);
       setProbesBackfillEnabledFn(isProbingActive());
       if (dealEngineMsg) dealEngineMsg.classList.add('hidden');
       if (orderEngineMsg) orderEngineMsg.classList.add('hidden');
+      syncManualTradeProfileGateMsg(false, manualEnabled);
       var fullStatus = formatCommonEngineStatus();
       if (engineStatusEl) {
         engineStatusEl.textContent = fullStatus;
         engineStatusEl.className = engineStatusClass(ui);
       }
       if (statusEl) {
-        statusEl.textContent = manualEnabled
-          ? 'Manual trading enabled'
-          : (isIgLoggedInLocal() ? 'Stop rules to enable manual trading' : 'Connect to IG to trade manually');
+        if (manualEnabled) {
+          statusEl.textContent = 'Manual trading enabled';
+        } else if (!isIgLoggedInLocal()) {
+          statusEl.textContent = 'Connect to IG to trade manually';
+        } else if (profileGate && !profileGate.allowed) {
+          statusEl.textContent = 'Manual trading off — saved profile required';
+        } else {
+          statusEl.textContent = 'Stop rules to enable manual trading';
+        }
       }
       if (statusSellEl) {
-        statusSellEl.textContent = manualEnabled
-          ? 'Manual trading enabled'
-          : (isIgLoggedInLocal() ? 'Stop rules to enable manual trading' : 'Connect to IG to trade manually');
+        if (manualEnabled) {
+          statusSellEl.textContent = 'Manual trading enabled';
+        } else if (!isIgLoggedInLocal()) {
+          statusSellEl.textContent = 'Connect to IG to trade manually';
+        } else if (profileGate && !profileGate.allowed) {
+          statusSellEl.textContent = 'Manual trading off — saved profile required';
+        } else {
+          statusSellEl.textContent = 'Stop rules to enable manual trading';
+        }
       }
       updateRuleStatusIndicators();
       updateTradeSessionUi();
@@ -2097,6 +2288,7 @@ export function initTradingRules(
     setProbesBackfillEnabledFn(false);
     if (dealEngineMsg) dealEngineMsg.classList.remove('hidden');
     if (orderEngineMsg) orderEngineMsg.classList.remove('hidden');
+    syncManualTradeProfileGateMsg(true, false);
     if (engineStatusEl) {
       engineStatusEl.textContent = formatCommonEngineStatus();
       engineStatusEl.className = engineStatusClass(ui);
@@ -2231,13 +2423,35 @@ export function initTradingRules(
     updateTradeSessionUi();
   }
 
+  function checkSavedProfileRunGate() {
+    if (!getSavedProfileRunGate) return { allowed: true, message: '' };
+    var epicSelect = document.getElementById('epicSelect');
+    var epic = (epicSelect && epicSelect.value) || (state && state.savedEpic) || '';
+    return getSavedProfileRunGate(epic) || { allowed: true, message: '' };
+  }
+
   function updateToggleButton() {
     var text = rulesEngineRunning ? 'Stop rules' : 'Start rules';
-    var cls = 'px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ' + (rulesEngineRunning ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white');
+    var gate = rulesEngineRunning ? { allowed: true, message: '' } : checkSavedProfileRunGate();
+    var startBlocked = !rulesEngineRunning && !gate.allowed;
+    var cls =
+      'px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ' +
+      (rulesEngineRunning
+        ? 'bg-amber-600 hover:bg-amber-500 text-white'
+        : startBlocked
+          ? 'bg-amber-900/70 hover:bg-amber-900 text-amber-100 border border-amber-700/60'
+          : 'bg-emerald-600 hover:bg-emerald-500 text-white');
     var title = rulesEngineRunning
       ? 'Stop automated rules trading (manual Deal/Order re-enabled)'
-      : 'Start automated rules trading (manual Deal/Order disabled while running)';
-    if (toggleBtn) { toggleBtn.textContent = text; toggleBtn.className = cls; toggleBtn.title = title; }
+      : startBlocked
+        ? gate.message || 'Save or update your trade profile before starting rules'
+        : 'Start automated rules trading (manual Deal/Order disabled while running)';
+    if (toggleBtn) {
+      toggleBtn.textContent = text;
+      toggleBtn.className = cls;
+      toggleBtn.title = title;
+      toggleBtn.disabled = false;
+    }
     setRulesEditable();
     if (state) state.rulesEngineRunning = rulesEngineRunning;
     if (socket && typeof socket.emit === 'function') socket.emit('rules_engine_running', rulesEngineRunning);
@@ -2268,8 +2482,8 @@ export function initTradingRules(
     }
     if (pauseOnLossInput) pauseOnLossInput.disabled = commonLocked;
     if (stopAfterConsecutiveInput) stopAfterConsecutiveInput.disabled = commonLocked;
-    var buyDslIds = ['tradingRulesDynamicTp', 'tradingRulesDynamicTpTrigger', 'tradingRulesDynamicTpLock'];
-    var sellDslIds = ['tradingRulesSellDynamicTp', 'tradingRulesSellDynamicTpTrigger', 'tradingRulesSellDynamicTpLock'];
+    var buyDslIds = ['tradingRulesDynamicTp', 'tradingRulesDynamicTpTrigger', 'tradingRulesDynamicTpTrailGap'];
+    var sellDslIds = ['tradingRulesSellDynamicTp', 'tradingRulesSellDynamicTpTrigger', 'tradingRulesSellDynamicTpTrailGap'];
     for (var db = 0; db < buyDslIds.length; db++) {
       var buyDslEl = document.getElementById(buyDslIds[db]);
       if (buyDslEl) buyDslEl.disabled = !buyEditable;
@@ -2653,7 +2867,11 @@ export function initTradingRules(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ui: { instruments: instruments } })
       });
-    }).then(function (r) { return r && r.json ? r.json() : {}; }).catch(function () {});
+    }).then(function (r) { return r && r.json ? r.json() : {}; }).catch(function () {}).then(function () {
+      if (typeof window !== 'undefined' && window.dispatchEvent) {
+        window.dispatchEvent(new CustomEvent('tiddeli:profile-settings-changed'));
+      }
+    });
   }
 
   function loadRules() {
@@ -2802,7 +3020,7 @@ export function initTradingRules(
       }
       updateToggleButton();
       if (rulesEngineRunning) {
-        resetRulesPassMemoryForWarmup();
+        resetRulesPassMemoryForWarmup('reconnect');
         markScheduleInsideIfNeeded(Date.now());
         if (!runMaxRunDaysStopIfNeeded(Date.now()) && !runScheduleExpiredStopIfNeeded(Date.now())) syncScheduleTimer();
       } else {
@@ -2894,11 +3112,17 @@ export function initTradingRules(
 
   function startRulesEngine(opts) {
     var options = opts || {};
+    if (!rulesEngineRunning) {
+      var gate = checkSavedProfileRunGate();
+      if (!gate.allowed) {
+        showRulesProfileGateModal(gate.message);
+        return;
+      }
+    }
     clearPauseOnLossState();
     clearConsecutiveLossCount();
     syncLossHandlingDayRollover(Date.now());
-    resetRulesPassMemoryForWarmup();
-    lastProbesReadyForRules = false;
+    resetRulesPassMemoryForWarmup('start');
     rulesEngineRunning = true;
     rulesEngineStartedDate = localDateKey(new Date());
     markScheduleInsideIfNeeded(Date.now());
@@ -2948,6 +3172,11 @@ export function initTradingRules(
       stopRulesEngine();
       return;
     }
+    var gate = checkSavedProfileRunGate();
+    if (!gate.allowed) {
+      showRulesProfileGateModal(gate.message);
+      return;
+    }
     if (!isProbingActive()) {
       showRulesNoProbesModal();
       return;
@@ -2980,6 +3209,18 @@ export function initTradingRules(
       startRulesAndProbing();
     });
   }
+  if (rulesProfileGateModalOk) {
+    rulesProfileGateModalOk.addEventListener('click', hideRulesProfileGateModal);
+  }
+  if (rulesProfileGateModal) {
+    rulesProfileGateModal.addEventListener('click', function (e) {
+      if (e.target === rulesProfileGateModal) hideRulesProfileGateModal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (!rulesProfileGateModal.classList.contains('hidden')) hideRulesProfileGateModal();
+    });
+  }
   if (rulesNoProbesModal) {
     rulesNoProbesModal.addEventListener('click', function (e) {
       if (e.target === rulesNoProbesModal) hideRulesNoProbesModal();
@@ -2987,7 +3228,9 @@ export function initTradingRules(
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (rulesStartModal && !rulesStartModal.classList.contains('hidden')) hideRulesStartModal();
-      else if (rulesNoProbesModal && !rulesNoProbesModal.classList.contains('hidden')) hideRulesNoProbesModal();
+      else if (rulesProfileGateModal && !rulesProfileGateModal.classList.contains('hidden')) {
+        hideRulesProfileGateModal();
+      } else if (rulesNoProbesModal && !rulesNoProbesModal.classList.contains('hidden')) hideRulesNoProbesModal();
     });
   }
   if (buyEnabledCheck) buyEnabledCheck.addEventListener('change', function () { saveRules(); updateEngineState(); });
@@ -3042,7 +3285,7 @@ export function initTradingRules(
       updateRulesEstTpSlDisplay();
     });
   }
-  ['tradingRulesDynamicTpTrigger', 'tradingRulesDynamicTpLock'].forEach(function (id) {
+  ['tradingRulesDynamicTpTrigger', 'tradingRulesDynamicTpTrailGap'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) {
       el.addEventListener('change', function () {
@@ -3064,7 +3307,7 @@ export function initTradingRules(
       updateRulesEstTpSlDisplay();
     });
   }
-  ['tradingRulesSellDynamicTpTrigger', 'tradingRulesSellDynamicTpLock'].forEach(function (id) {
+  ['tradingRulesSellDynamicTpTrigger', 'tradingRulesSellDynamicTpTrailGap'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) {
       el.addEventListener('change', function () {
@@ -3102,6 +3345,7 @@ export function initTradingRules(
 
   socket.on('live_rules_status', function (msg) {
     if (!msg) return;
+    pendingServerRulesStatusSync = false;
     if (msg.probesDetail != null) lastProbesWarmupDetail = msg.probesDetail || '';
     if (typeof msg.probesReady === 'boolean') lastProbesReadyForRules = msg.probesReady;
     if (msg.probeCoverage) state.serverProbeCoverage = msg.probeCoverage;
@@ -3116,7 +3360,9 @@ export function initTradingRules(
     updateEngineState();
   });
 
-  socket.on('live_probe_stats', function () {
+  socket.on('live_probe_stats', function (msg) {
+    if (msg && msg.probeCoverage) state.serverProbeCoverage = msg.probeCoverage;
+    applyServerProbeReadinessHint();
     updateRuleStatusIndicators();
     updateEngineState();
   });
@@ -3139,7 +3385,7 @@ export function initTradingRules(
 
   function resumeRulesAfterReconnect() {
     if (!rulesEngineRunning && !isPausedOnLoss()) return;
-    resetRulesPassMemoryForWarmup();
+    resetRulesPassMemoryForWarmup('reconnect');
     markScheduleInsideIfNeeded(Date.now());
     if (runMaxRunDaysStopIfNeeded(Date.now())) return;
     if (runScheduleExpiredStopIfNeeded(Date.now())) return;
@@ -3161,7 +3407,7 @@ export function initTradingRules(
       return;
     }
     if (rulesEngineRunning || isPausedOnLoss()) {
-      resetRulesPassMemoryForWarmup();
+      resetRulesPassMemoryForWarmup('reconnect');
       syncScheduleTimer();
       var logFn = typeof log === 'function' ? log : function () {};
       logFn('Connection lost (' + (reason || 'unknown') + ') — rules stay armed; resume when reconnected');
@@ -3177,8 +3423,8 @@ export function initTradingRules(
     if (rulesEngineRunning) {
       logFn(
         lastProbesReadyForRules
-          ? 'Reconnected — rules armed (server probes still warm)'
-          : 'Reconnected — rules armed (syncing server probe status…)'
+          ? 'Reconnected — rules on server (probes ready)'
+          : 'Reconnected — rules on server (probe lookbacks still filling)'
       );
     }
   });
@@ -3249,9 +3495,20 @@ export function initTradingRules(
     }
   });
 
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('tiddeli:profile-run-gate-changed', function () {
+      updateToggleButton();
+      updateDealEnabled();
+    });
+  }
+
   return {
     stopRulesEngine: stopRulesEngine,
     updateSessionUi: updateTradeSessionUi,
+    setSavedProfileRunGate: function (fn) {
+      getSavedProfileRunGate = typeof fn === 'function' ? fn : null;
+      updateToggleButton();
+    },
     setBaseEnabled: function (enabled) {
       baseEnabled = !!enabled;
       updateDealEnabled();

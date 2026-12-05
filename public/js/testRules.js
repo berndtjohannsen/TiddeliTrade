@@ -184,6 +184,10 @@ export function initTestRules(socket, state, log, profileOpts) {
   }
 
   var button2 = document.getElementById('testRulesButton2');
+  var ANALYSE_BTN_TITLE_OK =
+    (button2 && button2.getAttribute('data-tooltip')) ||
+    (button2 && button2.title) ||
+    'Run backtest on selected days using the saved profile from step 2';
   var reportEl = document.getElementById('testRulesReport');
   var reportBody = document.getElementById('testRulesReportBody');
   var epicSelect = document.getElementById('epicSelect');
@@ -195,7 +199,10 @@ export function initTestRules(socket, state, log, profileOpts) {
   var analyseResultModal = document.getElementById('analyseResultModal');
   var analyseResultModalSummary = document.getElementById('analyseResultModalSummary');
   var analyseResultModalComment = document.getElementById('analyseResultModalComment');
+  var analyseResultRunNameSection = document.getElementById('analyseResultRunNameSection');
+  var analyseResultRunNameInput = document.getElementById('analyseResultRunName');
   var analyseResultModalOk = document.getElementById('analyseResultModalOk');
+  var analyseResultModalCancel = document.getElementById('analyseResultModalCancel');
   var pendingAnalyseResultOutcome = null;
   var loadDaysProgressModal = document.getElementById('loadDaysProgressModal');
   var loadDaysProgressText = document.getElementById('loadDaysProgressText');
@@ -267,7 +274,7 @@ export function initTestRules(socket, state, log, profileOpts) {
         }
       },
       onClearProfile: function () {
-        appendLog('Using Trade tab rules for analyse');
+        appendLog('Using saved profile rules for backtest');
       }
     })
   );
@@ -2385,6 +2392,8 @@ export function initTestRules(socket, state, log, profileOpts) {
 
   function hideAnalyseResultModal() {
     pendingAnalyseResultOutcome = null;
+    if (analyseResultRunNameSection) analyseResultRunNameSection.classList.add('hidden');
+    if (analyseResultRunNameInput) analyseResultRunNameInput.value = '';
     if (analyseResultModal) {
       analyseResultModal.classList.add('hidden');
       analyseResultModal.setAttribute('aria-hidden', 'true');
@@ -2401,33 +2410,69 @@ export function initTestRules(socket, state, log, profileOpts) {
       analyseResultModalComment.textContent = outcome.comment || '';
       analyseResultModalComment.classList.toggle('hidden', !outcome.comment);
     }
+    var needsRunName = outcome.kind === 'update_run' || outcome.kind === 'unchanged';
+    if (analyseResultRunNameSection) {
+      analyseResultRunNameSection.classList.toggle('hidden', !needsRunName);
+    }
+    if (analyseResultRunNameInput) {
+      analyseResultRunNameInput.value = outcome.runLabel || '';
+    }
+    if (analyseResultModalCancel) {
+      analyseResultModalCancel.classList.toggle('hidden', !needsRunName);
+    }
+    if (analyseResultModalOk) {
+      analyseResultModalOk.textContent = needsRunName ? 'Save test run' : 'OK';
+    }
     analyseResultModal.classList.remove('hidden');
     analyseResultModal.setAttribute('aria-hidden', 'false');
-    if (analyseResultModalOk) {
+    if (needsRunName && analyseResultRunNameInput) {
+      setTimeout(function () {
+        analyseResultRunNameInput.focus();
+        analyseResultRunNameInput.select();
+      }, 0);
+    } else if (analyseResultModalOk) {
       setTimeout(function () {
         analyseResultModalOk.focus();
       }, 0);
     }
   }
 
-  function dismissAnalyseResultModal() {
+  function dismissAnalyseResultModal(saveRun) {
     var outcome = pendingAnalyseResultOutcome;
+    var runName = analyseResultRunNameInput ? analyseResultRunNameInput.value : '';
     hideAnalyseResultModal();
-    if (outcome) profilesApi.followUpSaveAfterAnalyseOutcome(outcome);
+    if (!saveRun || !outcome) return;
+    profilesApi.followUpSaveAfterAnalyseOutcome(outcome, runName);
   }
 
   if (analyseResultModalOk) {
-    analyseResultModalOk.addEventListener('click', dismissAnalyseResultModal);
+    analyseResultModalOk.addEventListener('click', function () {
+      dismissAnalyseResultModal(true);
+    });
+  }
+  if (analyseResultModalCancel) {
+    analyseResultModalCancel.addEventListener('click', function () {
+      dismissAnalyseResultModal(false);
+      appendLog('Test run not saved (report is still shown).');
+    });
+  }
+  if (analyseResultRunNameInput) {
+    analyseResultRunNameInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        dismissAnalyseResultModal(true);
+      }
+    });
   }
   if (analyseResultModal) {
     analyseResultModal.addEventListener('click', function (e) {
-      if (e.target === analyseResultModal) dismissAnalyseResultModal();
+      if (e.target === analyseResultModal) dismissAnalyseResultModal(false);
     });
   }
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (analyseResultModal && !analyseResultModal.classList.contains('hidden')) {
-      dismissAnalyseResultModal();
+      dismissAnalyseResultModal(false);
     }
     if (pruneGapConfirmModal && !pruneGapConfirmModal.classList.contains('hidden')) {
       hidePruneGapConfirmModal();
@@ -2867,6 +2912,13 @@ export function initTestRules(socket, state, log, profileOpts) {
           ' samples · app v' +
           (meta.appVersion || '?');
         if (meta.dbPath) appendLog('Recording DB: ' + meta.dbPath);
+        if (meta.dbError) {
+          appendLog(
+            'Recording DB cannot be read: ' +
+              meta.dbError +
+              ' — stop the app, re-copy price_records.db after WAL checkpoint in Docker (Home/stop stream), or copy .db + -wal + -shm together while the container app is stopped.'
+          );
+        }
       } else {
         appendLog('Server has no recordingMeta — day list may use old timezone grouping (rebuild/deploy app ≥0.2.9).');
       }
@@ -3138,12 +3190,44 @@ export function initTestRules(socket, state, log, profileOpts) {
     }
   });
 
+  function syncBacktestRunButtons() {
+    var epic = (epicSelect && epicSelect.value) || state.savedEpic || '';
+    var gate = profilesApi.getResearchAnalyseGate
+      ? profilesApi.getResearchAnalyseGate(epic)
+      : profilesApi.getSavedProfileRunGate
+        ? profilesApi.getSavedProfileRunGate(epic)
+        : { allowed: true };
+    var blocked = !gate.allowed;
+    if (button2) {
+      button2.disabled = blocked;
+      button2.title = blocked ? gate.message || 'Save a trade profile first' : ANALYSE_BTN_TITLE_OK;
+    }
+    if (reconcileBtn) {
+      reconcileBtn.disabled = blocked;
+      reconcileBtn.title = blocked
+        ? gate.message || 'Save a trade profile first'
+        : reconcileBtn.getAttribute('data-tooltip') || reconcileBtn.title || '';
+    }
+  }
+
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('tiddeli:profile-run-gate-changed', syncBacktestRunButtons);
+  }
+
   var reconcileBtn = document.getElementById('testRulesReconcileBtn');
   if (reconcileBtn) {
     reconcileBtn.addEventListener('click', function () {
       var epic = (epicSelect && epicSelect.value) || state.savedEpic || '';
       if (!epic) {
         showError('Select an instrument first');
+        return;
+      }
+      var gate = profilesApi.getResearchAnalyseGate
+        ? profilesApi.getResearchAnalyseGate(epic)
+        : { allowed: true };
+      if (!gate.allowed) {
+        showError(gate.message);
+        appendLog(gate.message);
         return;
       }
       var fromDateEl = document.getElementById('testRulesFromDate');
@@ -3168,7 +3252,6 @@ export function initTestRules(socket, state, log, profileOpts) {
         fromDate: selectedDays.length === 0 ? fromDate : null,
         toDate: selectedDays.length === 0 ? toDate : null,
         selectedDays: selectedDays.length > 0 ? selectedDays : null,
-        backtestRuleSets: cfg.backtestRuleSets,
         simulateIgAmendThrottle: backtestRealismFromUi().simulateIgAmendThrottle,
         matchLiveDealCooldown: backtestRealismFromUi().matchLiveDealCooldown
       });
@@ -3183,16 +3266,19 @@ export function initTestRules(socket, state, log, profileOpts) {
         showError('Select an instrument first');
         return;
       }
+      var gate = profilesApi.getResearchAnalyseGate
+        ? profilesApi.getResearchAnalyseGate(epic)
+        : { allowed: true };
+      if (!gate.allowed) {
+        appendLog(gate.message);
+        showError(gate.message);
+        return;
+      }
       var cfg = getRulesForBacktest();
       var hasRules = cfg.ruleSets && cfg.ruleSets.some(function (rs) { return rs.rules && rs.rules.length > 0; });
       if (!hasRules) {
         appendLog('Add at least one rule (BUY or SELL)');
         showError('Add at least one rule (BUY or SELL)');
-        return;
-      }
-      if (!cfg.backtestRuleSets || cfg.backtestRuleSets.length === 0) {
-        appendLog('Select at least one rule set (BUY or SELL) to analyse');
-        showError('Select at least one rule set');
         return;
       }
       var firstSet = cfg.ruleSets && cfg.ruleSets[0];
@@ -3201,9 +3287,6 @@ export function initTestRules(socket, state, log, profileOpts) {
       var tpSlMode = firstSet && firstSet.tpSlMode ? firstSet.tpSlMode : 'rate';
       var dealSize = firstSet && firstSet.dealSize ? firstSet.dealSize : '1';
       var contractSize = (state.currentContractSize != null && state.currentContractSize > 0) ? state.currentContractSize : 1;
-
-      var modeRadio = document.querySelector('input[name="testRulesAnalysisMode"]:checked');
-      var intradayOnly = !modeRadio || modeRadio.value === 'intraday';
 
       var fromDateEl = document.getElementById('testRulesFromDate');
       var toDateEl = document.getElementById('testRulesToDate');
@@ -3228,7 +3311,7 @@ export function initTestRules(socket, state, log, profileOpts) {
       }
 
       var rangeMsg = selectedDays.length > 0 ? ' ' + selectedDays.length + ' day(s)' : ((fromDate && toDate) ? ' ' + fromDate + ' to ' + toDate : (fromDate ? ' from ' + fromDate : toDate ? ' to ' + toDate : ''));
-      appendLog('Analysing recording' + rangeMsg + ' (' + (intradayOnly ? 'intraday' : 'carry over') + ')…');
+      appendLog('Analysing recording' + rangeMsg + '…');
       var daysCount = selectedDays.length > 0 ? selectedDays.length : null;
       showAnalyseProgress(daysCount);
       lastAnalyseEpic = epic;
@@ -3240,12 +3323,10 @@ export function initTestRules(socket, state, log, profileOpts) {
         profilesApi.getActiveBacktestMarketSnapshot && profilesApi.getActiveBacktestMarketSnapshot(epic);
       socket.emit('analyse_recording', {
         epic: epic,
-        intradayOnly: intradayOnly,
         fromDate: selectedDays.length === 0 ? fromDate : null,
         toDate: selectedDays.length === 0 ? toDate : null,
         selectedDays: selectedDays.length > 0 ? selectedDays : null,
         ruleSets: cfg.ruleSets,
-        backtestRuleSets: cfg.backtestRuleSets,
         probeShortMinutes: cfg.probeShortMinutes,
         probeMediumMinutes: cfg.probeMediumMinutes,
         probeLongMinutes: cfg.probeLongMinutes,
@@ -3406,6 +3487,8 @@ export function initTestRules(socket, state, log, profileOpts) {
 
   socket.on('recording_schedule_status', updateRecordingScheduleStatus);
 
+  syncBacktestRunButtons();
+
   [scheduleEnabledEl, scheduleModeFixedEl, scheduleModeTradeHoursEl, scheduleStartEl, scheduleStopEl, scheduleRepeatEl, scheduleWeekdaysEl, scheduleStopStreamEl].forEach(function (el) {
     if (!el) return;
     el.addEventListener('change', function () {
@@ -3426,7 +3509,12 @@ export function initTestRules(socket, state, log, profileOpts) {
     },
     refreshProfilesForEpic: function (epic) {
       if (profilesApi && profilesApi.refreshForEpic) profilesApi.refreshForEpic(epic);
+      syncBacktestRunButtons();
     },
-    refreshRecordUi: updateRecordButton
+    getSavedProfileRunGate: function (epic) {
+      return profilesApi.getSavedProfileRunGate ? profilesApi.getSavedProfileRunGate(epic) : { allowed: true, message: '' };
+    },
+    refreshRecordUi: updateRecordButton,
+    syncBacktestRunButtons: syncBacktestRunButtons
   };
 }

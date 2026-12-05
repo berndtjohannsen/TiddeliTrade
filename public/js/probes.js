@@ -171,10 +171,12 @@ export function initProbes(socket, state, log) {
 
   /** Map transaction log row to a chart marker. */
   function chartMarkerFromTransaction(tx) {
-    if (!tx || !tx.timestamp) return null;
-    var ts = Date.parse(tx.timestamp);
-    if (isNaN(ts)) return null;
+    if (!tx) return null;
     var isOpen = tx.type === 'open';
+    var tsRaw = isOpen ? (tx.timestamp || tx.openedAt) : tx.timestamp;
+    if (!tsRaw) return null;
+    var ts = Date.parse(tsRaw);
+    if (isNaN(ts)) return null;
     var price = isOpen ? tx.entry : tx.exit;
     if (price == null || isNaN(Number(price))) return null;
     return {
@@ -185,6 +187,33 @@ export function initProbes(socket, state, log) {
       epic: tx.epic,
       dealId: tx.dealId
     };
+  }
+
+  /** Open marker from IG position (covers reconnect before deals-log open row). */
+  function chartMarkerFromPosition(pos) {
+    if (!pos || !pos.dealId) return null;
+    var epic = (state.savedEpic || state.currentEpic || '').trim();
+    if (epic && pos.epic && pos.epic !== epic) return null;
+    var ts = Date.parse(pos.createdAt || '');
+    if (isNaN(ts)) ts = Date.now();
+    var entry = pos.level != null ? Number(pos.level) : NaN;
+    if (isNaN(entry)) return null;
+    return {
+      ts: ts,
+      price: entry,
+      kind: 'open',
+      direction: pos.direction,
+      epic: pos.epic,
+      dealId: pos.dealId
+    };
+  }
+
+  function syncOpenMarkersFromPositions(positions) {
+    if (!positions || !positions.length) return;
+    for (var pi = 0; pi < positions.length; pi++) {
+      var pm = chartMarkerFromPosition(positions[pi]);
+      if (pm) addChartTradeMarker(pm);
+    }
   }
 
   function markersForCurrentEpic() {
@@ -756,6 +785,16 @@ export function initProbes(socket, state, log) {
     if (marker) addChartTradeMarker(marker);
   });
 
+  socket.on('positions', function (positions) {
+    syncOpenMarkersFromPositions(positions);
+  });
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('tiddeli:transactions-updated', function () {
+      loadChartMarkersFromTransactions();
+    });
+  }
+
   socket.on('live_probe_stats', applyServerProbeSnapshot);
 
   socket.on('live_rules_status', function (msg) {
@@ -859,6 +898,7 @@ export function initProbes(socket, state, log) {
   }).catch(function () { render(); });
 
   loadChartMarkersFromTransactions();
+  syncOpenMarkersFromPositions(state.currentPositions);
 
   var onProbeUpdateCallback = null;
   var lastProbeValues = null;

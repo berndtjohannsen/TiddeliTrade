@@ -106,6 +106,9 @@ var tradingRulesApi = initTradingRules(
   dealApi.placeDealDirect,
   log
 );
+if (tradingRulesApi.setSavedProfileRunGate && testRulesApi.getSavedProfileRunGate) {
+  tradingRulesApi.setSavedProfileRunGate(testRulesApi.getSavedProfileRunGate);
+}
 var transactionLogApi = initTransactionLog(socket);
 
 function setTradePanelsVisible(visible) {

@@ -252,13 +252,13 @@
   <div id="backtestProfileSaveModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden" aria-hidden="true">
     <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl w-full max-w-sm mx-4 overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-700">
-        <h2 class="text-lg font-semibold text-slate-200">Save profile</h2>
+        <h2 class="text-lg font-semibold text-slate-200">Save Trade profile</h2>
       </div>
       <div class="p-4 space-y-3 text-sm">
-        <p id="backtestProfileSaveIntro" class="text-slate-300">Save this backtest run as a profile?</p>
-        <p id="backtestProfileSaveSummary" class="hidden text-slate-400 text-xs font-mono"></p>
+        <p id="backtestProfileSaveIntro" class="text-slate-300">Save rules, probes, and engine settings as a named profile.</p>
+        <p id="backtestProfileSaveSummary" class="hidden text-slate-400 text-xs font-mono whitespace-pre-wrap"></p>
         <div>
-          <label for="backtestProfileSaveName" class="block text-slate-500 text-xs mb-1">Profile name</label>
+          <label for="backtestProfileSaveName" class="block text-slate-500 text-xs mb-1">Trade profile name</label>
           <input type="text" id="backtestProfileSaveName" class="w-full rounded-lg bg-slate-800 border border-slate-600 text-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-violet-500/50" autocomplete="off" spellcheck="false">
         </div>
         <p id="backtestProfileSaveError" class="hidden text-red-400 text-xs"></p>
@@ -272,10 +272,11 @@
   <div id="backtestProfileDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden" aria-hidden="true">
     <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl w-full max-w-sm mx-4 overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-700">
-        <h2 class="text-lg font-semibold text-slate-200">Delete profile</h2>
+        <h2 class="text-lg font-semibold text-slate-200">Delete Trade profile</h2>
       </div>
       <div class="p-4 text-sm text-slate-300">
         <p>Delete profile <span id="backtestProfileDeleteName" class="font-mono text-slate-100">—</span>?</p>
+        <p id="backtestProfileDeleteDetail" class="text-[11px] text-slate-500 mt-2 hidden"></p>
       </div>
       <div class="px-4 py-3 border-t border-slate-700 flex gap-2 justify-end">
         <button type="button" id="backtestProfileDeleteCancel" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition-colors">Cancel</button>
@@ -286,9 +287,10 @@
   <div id="backtestProfileImportModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden" aria-hidden="true">
     <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-700">
-        <h2 class="text-lg font-semibold text-slate-200">Import profile</h2>
+        <h2 class="text-lg font-semibold text-slate-200">Import Trade profile</h2>
       </div>
       <div class="p-4 space-y-3 text-sm">
+        <p class="text-[11px] text-slate-500">Trade profile rules only — probes, engine settings, and optional dealing snapshot. Test runs and recordings are not imported.</p>
         <ul id="backtestProfileImportPreview" class="text-slate-400 text-xs space-y-0.5 font-mono list-none"></ul>
         <ul id="backtestProfileImportWarnings" class="hidden text-amber-400/90 text-xs space-y-0.5 list-disc pl-4"></ul>
         <div>
@@ -311,7 +313,7 @@
   <div id="backtestProfileRenameModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden" aria-hidden="true">
     <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl w-full max-w-sm mx-4 overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-700">
-        <h2 class="text-lg font-semibold text-slate-200">Rename profile</h2>
+        <h2 class="text-lg font-semibold text-slate-200">Rename Trade profile</h2>
       </div>
       <div class="p-4 space-y-3 text-sm">
         <div>
@@ -326,6 +328,41 @@
       </div>
     </div>
   </div>
+  <!-- Rename / delete saved test runs (Research list) -->
+  <div id="backtestRunRenameModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden" aria-hidden="true">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-700">
+        <h2 class="text-lg font-semibold text-slate-200">Rename test run</h2>
+      </div>
+      <div class="p-4 space-y-3 text-sm">
+        <div>
+          <label for="backtestRunRenameName" class="block text-slate-500 text-xs mb-1">Test run name</label>
+          <input type="text" id="backtestRunRenameName" class="w-full rounded-lg bg-slate-800 border border-slate-600 text-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-sky-500/50" autocomplete="off" spellcheck="false">
+        </div>
+        <p id="backtestRunRenameError" class="hidden text-red-400 text-xs"></p>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-700 flex gap-2 justify-end">
+        <button type="button" id="backtestRunRenameCancel" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition-colors">Cancel</button>
+        <button type="button" id="backtestRunRenameOk" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition-colors">Rename</button>
+      </div>
+    </div>
+  </div>
+  <div id="backtestRunDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden" aria-hidden="true">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-700">
+        <h2 class="text-lg font-semibold text-slate-200">Delete test run</h2>
+      </div>
+      <div class="p-4 text-sm text-slate-300">
+        <p>Delete saved test run?</p>
+        <p id="backtestRunDeleteName" class="font-mono text-[11px] text-slate-200 mt-2 break-all">—</p>
+        <p class="text-[11px] text-slate-500 mt-2">The saved report and stats are removed. The Trade profile is unchanged.</p>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-700 flex gap-2 justify-end">
+        <button type="button" id="backtestRunDeleteCancel" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition-colors">Cancel</button>
+        <button type="button" id="backtestRunDeleteOk" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-medium transition-colors">Delete</button>
+      </div>
+    </div>
+  </div>
   <div id="analyseResultModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden" aria-hidden="true">
     <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-700">
@@ -334,9 +371,15 @@
       <div class="p-4 text-sm text-slate-300 space-y-3">
         <p id="analyseResultModalSummary" class="font-mono text-xs text-slate-200 whitespace-pre-wrap">—</p>
         <p id="analyseResultModalComment" class="text-slate-400 text-xs leading-relaxed">—</p>
+        <div id="analyseResultRunNameSection" class="hidden pt-1 border-t border-slate-700/80">
+          <label for="analyseResultRunName" class="block text-slate-500 text-xs mb-1">Test run name</label>
+          <input type="text" id="analyseResultRunName" class="w-full rounded-lg bg-slate-800 border border-slate-600 text-slate-200 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violet-500/50" autocomplete="off" spellcheck="false" data-tooltip="Suggested from profile and day set — edit before saving">
+          <p class="text-[10px] text-slate-500 mt-1">Confirm or edit, then save. Same day set on this profile replaces that run.</p>
+        </div>
       </div>
       <div class="px-4 py-3 border-t border-slate-700 flex gap-2 justify-end">
-        <button type="button" id="analyseResultModalOk" class="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors">OK</button>
+        <button type="button" id="analyseResultModalCancel" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition-colors">Skip save</button>
+        <button type="button" id="analyseResultModalOk" class="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors">Save test run</button>
       </div>
     </div>
   </div>
@@ -352,6 +395,20 @@
       <div class="px-4 py-3 border-t border-slate-700 flex gap-2 justify-end">
         <button type="button" id="rulesStartModalCancel" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition-colors">Cancel</button>
         <button type="button" id="rulesStartModalOk" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition-colors">Got it</button>
+      </div>
+    </div>
+  </div>
+  <div id="rulesProfileGateModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden" aria-hidden="true">
+    <div class="bg-slate-900 border border-amber-500/50 rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-700">
+        <h2 class="text-lg font-semibold text-amber-400">Cannot start rules</h2>
+      </div>
+      <div class="p-4 text-sm text-slate-300 space-y-2">
+        <p id="rulesProfileGateModalMessage" class="text-slate-200 leading-relaxed">—</p>
+        <p class="text-slate-500 text-xs leading-relaxed">Load a trade profile, or use Update profile, Save as new…, or Revert on the Rules engine panel so live rules match a saved strategy.</p>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-700 flex justify-end">
+        <button type="button" id="rulesProfileGateModalOk" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium transition-colors">OK</button>
       </div>
     </div>
   </div>
@@ -473,6 +530,13 @@
             <div class="trade-session-status-block-body">
               <span id="tradeOverviewDealsValue" class="trade-session-status-value trade-session-status-value--stopped">—</span>
               <span id="tradeOverviewDealsDetail" class="trade-session-status-detail">—</span>
+            </div>
+          </div>
+          <div class="trade-session-status-block">
+            <span class="trade-session-status-block-label" data-tooltip="Net realised P/L from the Deals log — reset the log when you start a new run (not IG account total)">Deals log net</span>
+            <div class="trade-session-status-block-body">
+              <span id="tradeOverviewLogPlValue" class="trade-session-status-value trade-session-status-value--stopped font-mono">—</span>
+              <span id="tradeOverviewLogPlDetail" class="trade-session-status-detail">—</span>
             </div>
           </div>
           <div class="trade-session-status-block">
@@ -606,13 +670,22 @@
           <p class="text-[11px] text-slate-500 mt-0.5">Configure schedules, profiles, and limits. Start and stop rules from Overview above.</p>
         </div>
         <p id="tradingRulesEngineStatus" class="text-xs text-slate-500 mb-2" data-tooltip="Running = rules engine evaluates conditions and can place deals. Stopped = manual trading only.">Rules trading: Stopped • BUY: off • SELL: off</p>
-        <div class="flex flex-wrap items-center gap-2 mb-2">
-          <label for="tradeProfileSelect" class="text-xs text-slate-500 shrink-0" data-tooltip="Load a saved strategy profile onto Trade (and Research backtests)">Trade profile</label>
-          <select id="tradeProfileSelect" class="flex-1 min-w-[140px] max-w-xs px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 outline-none disabled:opacity-50" title="Trade profile">
-            <option value="">Custom (manual edits)</option>
-          </select>
-          <button type="button" id="tradeProfileSaveBtn" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-slate-100 text-xs disabled:opacity-40 disabled:cursor-not-allowed" disabled data-tooltip="Save current rules, probes, and engine settings as a new named profile (no backtest required)">Save as new…</button>
-          <button type="button" id="tradeProfileExportBtn" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 text-xs disabled:opacity-40 disabled:cursor-not-allowed" disabled data-tooltip="Download the selected profile as a file (no recordings)">Export</button>
+        <div id="tradeProfilesSection" class="mb-2 flex flex-col gap-1.5 text-xs border border-emerald-700/40 rounded-lg p-2 bg-slate-900/60">
+          <p id="tradeProfileActiveSummary" class="text-[11px] text-emerald-300/90 font-medium font-mono truncate" data-tooltip="Active Trade profile — click a row below to change">Trade profiles · Custom (not linked to a saved profile)</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="tradeProfileUpdateBtn" class="hidden shrink-0 px-2 py-1 rounded bg-amber-900/50 border border-amber-700/80 text-amber-100 hover:bg-amber-900/70 text-[11px] disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="Overwrite the active profile with your current rules and engine settings">Update profile</button>
+            <button type="button" id="tradeProfileRevertBtn" class="hidden shrink-0 px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 text-[11px]" data-tooltip="Discard edits and reload the active profile from disk">Revert</button>
+            <button type="button" id="tradeProfileSaveBtn" class="shrink-0 px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:text-slate-100 text-[11px] disabled:opacity-40 disabled:cursor-not-allowed" disabled data-tooltip="Save current rules, probes, and engine settings as a new named profile (no backtest required)">Save as new…</button>
+            <button type="button" id="tradeProfileImportBtn" class="shrink-0 px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 text-[11px] disabled:opacity-40 disabled:cursor-not-allowed" disabled data-tooltip="Import a Trade profile file (.tiddeli-profile.json) — rules and engine settings only, no test runs or recordings">Import…</button>
+            <button type="button" id="tradeProfileExportBtn" class="shrink-0 px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 text-[11px] disabled:opacity-40 disabled:cursor-not-allowed" disabled data-tooltip="Export the loaded Trade profile (.tiddeli-profile.json) — rules and engine settings only, no test runs or recordings">Export…</button>
+          </div>
+          <p class="text-[10px] text-slate-500">Click a profile below to load it. Custom keeps manual edits without overwriting a saved profile.</p>
+          <p id="tradeProfileDirtyMsg" class="hidden text-[11px] text-amber-400 w-full" data-tooltip="Switching profiles, starting rules, and Analyse require a saved profile — update, save as new, or revert first">Rules differ from the saved profile — update, save as new, or revert before switching, starting rules, or running Analyse.</p>
+          <div class="mt-1 pt-1 border-t border-slate-700/60">
+            <span class="text-slate-400 font-medium text-[11px]">Saved Trade profiles</span>
+            <p class="text-[10px] text-slate-500 mt-0.5">Click to load (highlighted row); ✎ rename, × delete.</p>
+            <ul id="tradeProfilesList" class="flex flex-col gap-0.5 max-h-32 overflow-y-auto text-[11px] mt-1"></ul>
+          </div>
         </div>
         <p id="tradingRulesLockedMsg" class="text-xs text-amber-400 mb-2 hidden" data-tooltip="Engine settings cannot be edited while BUY or SELL engine is running">Settings locked – stop all engines to edit</p>
         <div class="space-y-2 text-sm mb-2">
@@ -723,8 +796,8 @@
               <div id="tradingRulesDynamicTpFields" class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-center text-xs hidden">
                 <label for="tradingRulesDynamicTpTrigger" class="text-slate-500" data-tooltip="When unrealized profit reaches this (deal currency), start trailing the stop">Trigger profit</label>
                 <input type="text" id="tradingRulesDynamicTpTrigger" placeholder="e.g. 3" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
-                <label for="tradingRulesDynamicTpLock" class="text-slate-500" data-tooltip="First locked profit once trigger is hit; then trails as profit grows">Lock profit</label>
-                <input type="text" id="tradingRulesDynamicTpLock" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
+                <label for="tradingRulesDynamicTpTrailGap" class="text-slate-500" data-tooltip="How far open profit may fall behind the current peak once trailing is active (deal currency). At trigger +10 with gap 1, stop targets ~+9.">Trail gap</label>
+                <input type="text" id="tradingRulesDynamicTpTrailGap" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
                 <span class="text-slate-500 col-span-2 text-[10px] leading-snug" data-tooltip="Values in deal currency (same as TP/SL value mode). IG may reject stops too close to market; previous stop is kept.">Profit in deal currency. TP disabled while on.</span>
               </div>
               <p id="tradingRulesDynamicTpStatus" class="text-[10px] text-slate-500 font-mono hidden"></p>
@@ -793,8 +866,8 @@
               <div id="tradingRulesSellDynamicTpFields" class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-center text-xs hidden">
                 <label for="tradingRulesSellDynamicTpTrigger" class="text-slate-500" data-tooltip="When unrealized profit reaches this (deal currency), start trailing the stop">Trigger profit</label>
                 <input type="text" id="tradingRulesSellDynamicTpTrigger" placeholder="e.g. 3" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-red-500 outline-none">
-                <label for="tradingRulesSellDynamicTpLock" class="text-slate-500" data-tooltip="First locked profit once trigger is hit; then trails as profit grows">Lock profit</label>
-                <input type="text" id="tradingRulesSellDynamicTpLock" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-red-500 outline-none">
+                <label for="tradingRulesSellDynamicTpTrailGap" class="text-slate-500" data-tooltip="How far open profit may fall behind the current peak once trailing is active (deal currency).">Trail gap</label>
+                <input type="text" id="tradingRulesSellDynamicTpTrailGap" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-red-500 outline-none">
                 <span class="text-slate-500 col-span-2 text-[10px] leading-snug" data-tooltip="Values in deal currency (same as TP/SL value mode). IG may reject stops too close to market; previous stop is kept.">Profit in deal currency. TP disabled while on.</span>
               </div>
               <p id="tradingRulesSellDynamicTpStatus" class="text-[10px] text-slate-500 font-mono hidden"></p>
@@ -826,6 +899,7 @@
           <span id="dealCurrency" class="text-xs text-slate-500" data-tooltip="Trading currency for this instrument">—</span>
         </div>
         <p id="dealEngineActiveMsg" class="text-xs text-amber-400 mb-2 hidden" data-tooltip="Rules engine is running – it will place deals when conditions are met">Rules engine running – manual trading disabled</p>
+        <p id="dealProfileGateMsg" class="text-xs text-amber-400 mb-2 hidden" data-tooltip="Manual trading uses the same rules as the active saved profile — update, save as new, or revert first">Save or load a trade profile before manual trading.</p>
         <form id="dealForm" class="space-y-2 text-sm min-w-0">
           <div class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-center">
             <label for="dealDirection" class="text-slate-500" data-tooltip="Buy or sell direction">Direction</label>
@@ -866,8 +940,8 @@
               <div id="dealDynamicStopLossFields" class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-center text-xs hidden">
                 <label for="dealDynamicStopLossTrigger" class="text-slate-500" data-tooltip="When unrealized profit reaches this (deal currency), start trailing the stop">Trigger profit</label>
                 <input type="text" id="dealDynamicStopLossTrigger" placeholder="e.g. 3" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
-                <label for="dealDynamicStopLossLock" class="text-slate-500" data-tooltip="First locked profit once trigger is hit; then trails as profit grows">Lock profit</label>
-                <input type="text" id="dealDynamicStopLossLock" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
+                <label for="dealDynamicStopLossTrailGap" class="text-slate-500" data-tooltip="How far open profit may fall behind the current peak once trailing is active (deal currency).">Trail gap</label>
+                <input type="text" id="dealDynamicStopLossTrailGap" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
                 <span class="text-slate-500 col-span-2 text-[10px] leading-snug" data-tooltip="Values in deal currency (same as TP/SL value mode). IG may reject stops too close to market; previous stop is kept.">Profit in deal currency. TP disabled while on.</span>
               </div>
               <p id="dealDynamicStopLossStatus" class="text-[10px] text-slate-500 font-mono hidden"></p>
@@ -883,6 +957,7 @@
       <section id="orderPanel" class="bg-slate-900 border border-slate-800 rounded-xl p-4 min-w-0 w-full hidden">
         <h3 class="text-sm font-semibold text-slate-400 mb-2">Order</h3>
         <p id="orderEngineActiveMsg" class="text-xs text-amber-400 mb-2 hidden" data-tooltip="Rules engine is running – manual trading disabled">Rules engine running – manual trading disabled</p>
+        <p id="orderProfileGateMsg" class="text-xs text-amber-400 mb-2 hidden" data-tooltip="Manual orders require a saved trade profile">Save or load a trade profile before manual orders.</p>
         <form id="orderForm" class="space-y-2 text-sm min-w-0">
           <div class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-center">
             <label for="orderDirection" class="text-slate-500" data-tooltip="Buy: triggers when price falls to or below. Sell: triggers when price rises to or above.">Direction</label>
@@ -925,8 +1000,8 @@
               <div id="orderDynamicStopLossFields" class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 items-center text-xs hidden">
                 <label for="orderDynamicStopLossTrigger" class="text-slate-500" data-tooltip="When unrealized profit reaches this (deal currency), start trailing the stop">Trigger profit</label>
                 <input type="text" id="orderDynamicStopLossTrigger" placeholder="e.g. 3" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
-                <label for="orderDynamicStopLossLock" class="text-slate-500" data-tooltip="First locked profit once trigger is hit; then trails as profit grows">Lock profit</label>
-                <input type="text" id="orderDynamicStopLossLock" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
+                <label for="orderDynamicStopLossTrailGap" class="text-slate-500" data-tooltip="How far open profit may fall behind the current peak once trailing is active (deal currency).">Trail gap</label>
+                <input type="text" id="orderDynamicStopLossTrailGap" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
                 <span class="text-slate-500 col-span-2 text-[10px] leading-snug" data-tooltip="Values in deal currency. Trailing starts when the order fills and becomes a position.">Profit in deal currency. TP disabled while on.</span>
               </div>
               <p id="orderDynamicStopLossStatus" class="text-[10px] text-slate-500 font-mono hidden"></p>
@@ -942,17 +1017,14 @@
       </div>
       <div id="researchViewRoot" class="flex flex-wrap gap-4 items-start w-full min-w-0 hidden">
       <section id="testRulesPanel" class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex-1 min-w-[320px] max-w-full hidden">
-        <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
-          <div>
-            <h3 class="text-sm font-semibold text-violet-300">Research</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">Record prices and run simulated backtests — no orders sent to IG.</p>
-          </div>
-          <button type="button" id="researchOpenTradeRulesBtn" class="shrink-0 px-2 py-1 rounded text-xs bg-slate-700 hover:bg-slate-600 text-slate-300 border border-slate-600" data-tooltip="Switch to Trade tab to edit BUY/SELL rules and probe periods">Edit rules on Trade →</button>
+        <div class="mb-2">
+          <h3 class="text-sm font-semibold text-violet-300">Research</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Record prices and run simulated backtests — no orders sent to IG.</p>
         </div>
-        <p class="text-[10px] text-amber-500/90 mb-2 border border-amber-700/40 rounded px-2 py-1 bg-amber-950/30" data-tooltip="Uses Trade rules. By default the sim uses IG-style amend timing and live deal cooldown unless you turn fast mode off below.">Simulated only — defaults to live-like timing (IG amend interval + deal cooldown). Uncheck those only for a faster, optimistic run.</p>
+        <p class="text-[10px] text-amber-500/90 mb-2 border border-amber-700/40 rounded px-2 py-1 bg-amber-950/30" data-tooltip="Backtest uses the saved strategy for the profile you pick in step 2 — not unsaved Trade edits.">Simulated only — uses the saved profile’s rules (step 2). Live-like timing by default.</p>
+        <p class="text-[11px] text-slate-400 mb-2">Workflow: <span class="text-violet-300/90">1. Load days</span> → <span class="text-violet-300/90">2. Pick profile</span> → <span class="text-violet-300/90">3. Analyse</span></p>
         <div class="flex flex-wrap items-center gap-2 mb-2">
           <button type="button" id="testRulesRecordBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-slate-700" data-tooltip="Start or stop recording prices to the database (~1/sec). Connects to IG automatically when needed.">Start recording</button>
-          <button type="button" id="testRulesButton2" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed" data-tooltip="Run backtest on recorded samples using current rules and probe periods">Analyse recording</button>
           <span id="testRulesRecordedCount" class="text-xs text-slate-500" data-tooltip="Total recorded samples for current instrument in database">—</span>
         </div>
         <div class="flex flex-col gap-1.5 mb-2 pt-1 border-t border-slate-800 text-xs">
@@ -991,7 +1063,8 @@
             </label>
           </div>
         </div>
-        <div class="flex flex-col gap-1 mb-2 text-xs">
+        <div class="flex flex-col gap-1 mb-2 text-xs border-t border-slate-800 pt-2">
+          <span class="text-violet-300/90 text-[11px] font-medium mb-0.5">1. Recording days</span>
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-slate-500" data-tooltip="Grouped by instrument; each line shows instrument, then its days below">Days (all instruments)</span>
             <button type="button" id="testRulesLoadDays" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-300" data-tooltip="Load days with recorded data from all instruments">Load days</button>
@@ -1017,25 +1090,25 @@
             <span>to</span>
             <input type="date" id="testRulesToDate" class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono w-28">
           </div>
-          <div class="flex flex-col gap-1">
-            <span class="text-slate-500 text-[11px]">Rule sets to analyse:</span>
-            <div class="flex items-center gap-4">
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="testRulesBacktestBuy" checked class="rounded bg-slate-800 border-slate-600 text-emerald-500"><span class="text-emerald-400">BUY</span></label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="testRulesBacktestSell" checked class="rounded bg-slate-800 border-slate-600 text-emerald-500"><span class="text-red-400">SELL</span></label>
-            </div>
+        </div>
+        <div id="backtestProfilesSection" class="mb-2 flex flex-col gap-1.5 text-xs border border-violet-700/40 rounded-lg p-2 bg-slate-900/60">
+          <p id="researchProfileActiveSummary" class="text-[11px] text-violet-300/90 font-medium font-mono truncate" data-tooltip="Trade profile used for backtest rules — click a row below">2. Trade profile · — select below —</p>
+          <p id="researchBacktestProfileHint" class="text-[10px] text-slate-500">Backtest uses saved rules from the selected profile (not unsaved Trade edits).</p>
+          <span id="backtestProfileActiveLabel" class="hidden" aria-hidden="true"></span>
+          <div class="mt-1 pt-1 border-t border-slate-700/60">
+            <span class="text-slate-400 font-medium text-[11px]">Trade profiles</span>
+            <p class="text-[10px] text-slate-500 mt-0.5">Click to select for backtest (highlighted row); ✎ rename, × delete.</p>
+            <ul id="researchProfilesList" class="flex flex-col gap-0.5 max-h-32 overflow-y-auto text-[11px] mt-1"></ul>
           </div>
-          <div class="flex flex-col gap-1">
-            <span class="text-slate-500 text-[11px]">Analysis mode:</span>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="testRulesAnalysisMode" value="intraday" checked class="rounded bg-slate-800 border-slate-600 text-emerald-500">
-              <span class="text-slate-400" data-tooltip="Each day analysed independently. No positions carry over to the next day.">Intraday only</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="testRulesAnalysisMode" value="carryover" class="rounded bg-slate-800 border-slate-600 text-emerald-500">
-              <span class="text-slate-400" data-tooltip="Positions can span days. Use fewer days for long runs.">Positions carry over</span>
-            </label>
+          <div class="mt-1 pt-1 border-t border-slate-700/60">
+            <span class="text-slate-400 font-medium text-[11px]">Previous test runs</span>
+            <p class="text-[10px] text-slate-500 mt-0.5">For the selected profile — click a run to open; ✎ rename, × delete.</p>
+            <ul id="backtestRunsList" class="flex flex-col gap-0.5 max-h-32 overflow-y-auto text-[11px] mt-1"></ul>
           </div>
-          <div class="flex flex-col gap-1 pt-1 border-t border-slate-800">
+        </div>
+        <div class="flex flex-col gap-1 mb-2 text-xs border-t border-slate-800 pt-2">
+          <span class="text-violet-300/90 text-[11px] font-medium mb-0.5">3. Backtest options &amp; run</span>
+          <div class="flex flex-col gap-1">
             <span class="text-slate-500 text-[11px]" data-tooltip="On by default for Analyse and Reconcile. Uncheck only for fast optimistic runs.">Live-like simulation (default on):</span>
             <label class="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" id="backtestSimulateIgAmend" checked class="rounded bg-slate-800 border-slate-600 text-violet-500">
@@ -1045,20 +1118,14 @@
               <input type="checkbox" id="backtestMatchLiveCooldown" checked class="rounded bg-slate-800 border-slate-600 text-violet-500">
               <span class="text-slate-400" data-tooltip="On by default. Off = sim may re-enter faster than live rules.">Live deal cooldown (~8s)</span>
             </label>
-            <button type="button" id="testRulesReconcileBtn" class="mt-0.5 self-start px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px]" data-tooltip="Compare deals log closes to a quick backtest on the selected days (same rules as Trade)">Reconcile with deals log</button>
+            <button type="button" id="testRulesReconcileBtn" class="mt-0.5 self-start px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px]" data-tooltip="Compare deals log closes to a quick backtest on the selected days (same saved profile as Analyse)">Reconcile with deals log</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-slate-800">
+            <button type="button" id="testRulesButton2" class="px-3 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-600 text-white text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed" data-tooltip="Run backtest on selected days using the saved rules from the profile above">Analyse recording</button>
           </div>
         </div>
-        <div id="backtestProfilesSection" class="mb-2 flex flex-col gap-1.5 text-xs border border-slate-700/80 rounded-lg p-2 bg-slate-900/60">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-slate-400 font-medium">Saved profiles</span>
-            <button type="button" id="backtestProfileSaveBtn" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px]" data-tooltip="Save current rules, probes, engine controls, and analyse options as a new named profile">Save as new…</button>
-            <button type="button" id="backtestProfileExportBtn" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px]" data-tooltip="Download the active profile as a file (.tiddeli-profile.json) — no recordings">Export…</button>
-            <button type="button" id="backtestProfileImportBtn" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px]" data-tooltip="Import a profile file (.tiddeli-profile.json) onto this instrument — recordings are not included">Import…</button>
-            <span id="backtestProfileActiveLabel" class="text-violet-400/90 text-[11px] hidden"></span>
-          </div>
-          <p class="text-[10px] text-slate-500">Click a profile to activate it on Trade. Use Export… for the active profile, or ↓ on a row.</p>
-          <ul id="backtestProfilesList" class="flex flex-col gap-0.5 max-h-36 overflow-y-auto text-[11px]"></ul>
-        </div>
+        <!-- Hidden: profile list managed on Trade; kept for legacy hooks if present -->
+        <button type="button" id="backtestProfileSaveBtn" class="hidden" aria-hidden="true" tabindex="-1"></button>
         <p class="text-[11px] text-slate-500">Use Recording log in the header while recording or analysing.</p>
         <div id="testRulesReport" class="hidden mt-2 rounded-lg bg-slate-800 border border-slate-700 p-2 text-xs">
           <h4 class="text-slate-400 font-medium mb-1.5">Backtest report <span class="text-violet-400/80 font-normal">(simulated)</span></h4>

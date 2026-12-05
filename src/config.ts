@@ -1,5 +1,11 @@
 import fs from 'fs';
 import path from 'path';
+import { migrateInstrumentBacktestStorage } from './backtestStorage';
+import {
+  hydrateConfigBacktestStorage,
+  persistBacktestFilesFromConfig,
+  stripBacktestPayloadFromInstruments,
+} from './tradeBacktestFiles';
 
 const CONFIG_PATH = path.join(process.cwd(), 'config.json');
 
@@ -234,10 +240,16 @@ export interface InstrumentSettings {
   rulesBuyEnabled?: boolean;
   /** When false, SELL rules are skipped while the engine is running. Default true. */
   rulesSellEnabled?: boolean;
-  /** Saved strategy profiles for this instrument (Trade + Research). */
+  /** Strategy profiles — rules/probes/engine (Trade). */
+  strategyProfiles?: StrategyProfile[];
+  /** Backtest runs attached to a strategy profile (Research). */
+  backtestRuns?: BacktestTestRun[];
+  /** @deprecated Bundled profile+run — migrated to strategyProfiles + backtestRuns on load. */
   backtestProfiles?: BacktestProfile[];
   /** Id of the profile currently applied on the Trade tab for this instrument. */
   activeTradeProfileId?: string;
+  /** Last selected test run in Research (optional). */
+  activeTestRunId?: string;
   /** Snapshotted 24/7 flag for reproducible backtests. */
   backtestIs24_7?: boolean;
   /** Snapshotted dealing week (Europe/London minutes) for reproducible backtests. */
@@ -270,21 +282,42 @@ export interface BacktestProfileEngineControls {
   maxRunDays?: number;
 }
 
-export interface BacktestProfile {
+/** Strategy-only profile (import/export). */
+export interface StrategyProfile {
   id: string;
   name: string;
   savedAt: number;
   strategy: BacktestProfileStrategy;
-  analyseOptions: BacktestProfileAnalyseOptions;
-  /** Rules engine safety settings snapshot (pause/stop-after-loss/schedule). */
   engineControls?: BacktestProfileEngineControls;
-  /** Summary of last backtest (legacy; see savedReport for full UI snapshot). */
-  lastResult?: BacktestProfileLastResult;
-  /** Full backtest report as shown in Research (trades, quality, blockers, summary). */
-  savedReport?: BacktestProfileSavedReport;
-  /** IG dealing hours + day-start mids for reproducible backtest across machines (export/import). */
   backtestMarketSnapshot?: BacktestProfileMarketSnapshot;
-  /** Extra keys from newer app versions are preserved on import/export. */
+  [key: string]: unknown;
+}
+
+/** One Research backtest attached to a strategy profile. */
+export interface BacktestTestRun {
+  id: string;
+  profileId: string;
+  /** Display name — includes profile name + day set / stats. */
+  name: string;
+  savedAt: number;
+  analyseOptions: BacktestProfileAnalyseOptions;
+  savedReport: BacktestProfileSavedReport;
+  lastResult?: BacktestProfileLastResult;
+  [key: string]: unknown;
+}
+
+/** @deprecated Legacy bundled profile + run in one object. */
+export interface BacktestProfile {
+  id: string;
+  name: string;
+  savedAt: number;
+  lastRunLabel?: string;
+  strategy: BacktestProfileStrategy;
+  analyseOptions: BacktestProfileAnalyseOptions;
+  engineControls?: BacktestProfileEngineControls;
+  lastResult?: BacktestProfileLastResult;
+  savedReport?: BacktestProfileSavedReport;
+  backtestMarketSnapshot?: BacktestProfileMarketSnapshot;
   [key: string]: unknown;
 }
 
@@ -310,7 +343,7 @@ export interface TradeProfileExportEnvelope {
     timezone: string | null;
     exportedProfileId: string | null;
   };
-  profile: Omit<BacktestProfile, 'id' | 'savedAt'> & Partial<Pick<BacktestProfile, 'id' | 'savedAt'>>;
+  profile: Omit<StrategyProfile, 'id' | 'savedAt'> & Partial<Pick<StrategyProfile, 'id' | 'savedAt'>>;
 }
 
 export interface BacktestProfileStrategy {
@@ -350,8 +383,14 @@ export interface BacktestProfileAnalyseOptions {
   selectedDays?: string[] | null;
   fromDate?: string | null;
   toDate?: string | null;
-  intradayOnly: boolean;
-  backtestRuleSets: ('BUY' | 'SELL')[];
+  /** Optional: 'days' | 'range' | 'week' — for run labels and day-set matching. */
+  selectionKind?: 'days' | 'range' | 'week';
+  /** ISO week keys e.g. 2026-W48 (Monday-based); used when selectionKind === 'week'. */
+  weekKeys?: string[] | null;
+  /** @deprecated Always live-like carry-over; kept on old saved runs. */
+  intradayOnly?: boolean;
+  /** @deprecated Ignored on new runs — directions come from profile rule sets. */
+  backtestRuleSets?: ('BUY' | 'SELL')[];
 }
 
 export interface BacktestProfileLastResult {
@@ -494,17 +533,23 @@ function stripDeprecatedConfigFields(cfg: UserConfig): boolean {
   const instruments = cfg.ui?.instruments;
   if (instruments) {
     for (const epic of Object.keys(instruments)) {
-      const row = instruments[epic] as Record<string, unknown> | undefined;
+      const row = instruments[epic];
       if (!row) continue;
       for (const key of DEPRECATED_UI_KEYS) {
-        if (key in row) {
-          delete row[key];
+        if (key in (row as Record<string, unknown>)) {
+          delete (row as Record<string, unknown>)[key];
           changed = true;
         }
       }
+      if (migrateInstrumentBacktestStorage(row)) changed = true;
     }
   }
   return changed;
+}
+
+/** Deep clone for persisting config.json without mutating in-memory backtest payloads. */
+function cloneConfigForDisk(config: UserConfig): UserConfig {
+  return JSON.parse(JSON.stringify(config)) as UserConfig;
 }
 
 /** In-process config (stream ticks call loadConfig often — avoid re-reading the file every time). */
@@ -524,6 +569,8 @@ export function loadConfig(): UserConfig {
       ...parsed,
       ui: { ...DEFAULT_CONFIG.ui, ...(parsed.ui || {}) },
     };
+    // Sidecar files before any saveConfig — avoids stripping embed from config.json without migrating.
+    const backtestMigrated = hydrateConfigBacktestStorage(cfg);
 
     if (!cfg.igProfiles && (cfg.igApiKey || cfg.igUsername || cfg.igPassword)) {
       const baseUrl = (parsed as Record<string, unknown>).igBaseUrl as string | undefined || DEFAULT_BASE_URL_DEMO;
@@ -555,7 +602,8 @@ export function loadConfig(): UserConfig {
       };
     }
     if (!cfg.activeProfile) cfg.activeProfile = 'demo';
-    if (stripDeprecatedConfigFields(cfg)) saveConfig(cfg);
+    const cfgChanged = stripDeprecatedConfigFields(cfg);
+    if (backtestMigrated || cfgChanged) saveConfig(cfg);
     memoryConfig = cfg;
     return cfg;
   } catch {
@@ -594,7 +642,9 @@ export function saveConfig(config: UserConfig): void {
     }
   }
   stripDeprecatedConfigFields(copy);
-  const cleaned = { ...copy } as Record<string, unknown>;
+  const diskCopy = cloneConfigForDisk(copy);
+  stripBacktestPayloadFromInstruments(diskCopy);
+  const cleaned = { ...diskCopy } as Record<string, unknown>;
   for (const k of LEGACY_KEYS) delete cleaned[k];
   fs.writeFileSync(CONFIG_PATH, JSON.stringify(cleaned, null, 2), 'utf-8');
   memoryConfig = copy;
@@ -644,6 +694,7 @@ export function updateConfig(updates: Partial<UserConfig> & { igApiKey?: string;
       ...(updates.igBaseUrl !== undefined && { igBaseUrl: updates.igBaseUrl }),
     };
   }
+  persistBacktestFilesFromConfig(merged);
   saveConfig(merged);
   return merged;
 }

@@ -145,6 +145,22 @@ function parseBacktestDayTimeoutMs(): number {
   return !isNaN(n) && n > 0 ? n : DEFAULT_BACKTEST_DAY_TIMEOUT_MS;
 }
 
+/** Max samples per consecutive carry-over block (live-like multi-day). */
+const DEFAULT_BACKTEST_MAX_CARRYOVER_SAMPLES = 2_000_000;
+
+function parseMaxCarryoverSamples(): number {
+  const raw = process.env.BACKTEST_MAX_CARRYOVER_SAMPLES;
+  if (!raw) return DEFAULT_BACKTEST_MAX_CARRYOVER_SAMPLES;
+  const n = parseInt(raw, 10);
+  return !isNaN(n) && n > 0 ? n : DEFAULT_BACKTEST_MAX_CARRYOVER_SAMPLES;
+}
+
+function carryoverWorkerTimeoutMs(sampleCount: number, dayCount: number): number {
+  const perDay = parseBacktestDayTimeoutMs();
+  const bySamples = Math.ceil(sampleCount / 80_000) * perDay;
+  return Math.max(perDay, perDay * Math.max(1, dayCount), bySamples);
+}
+
 function buildAnalyseProgressPayload(opts: {
   processed: number;
   total: number;
@@ -849,6 +865,65 @@ async function recordTransactionFromPosition(
   }
 }
 
+/** Deal ids with scheduled close in the next 60s (not overdue) — forced sweep defers to avoid double-close. */
+function scheduledCloseDeferDealIds(now: number, entries: ScheduledCloseEntry[]): Set<string> {
+  return new Set(
+    entries
+      .filter((s) => s.closeAt > now && s.closeAt <= now + 60000)
+      .map((s) => s.dealId)
+  );
+}
+
+/**
+ * Close one scheduled row via IG. Keeps persisted row on failure so the 5s scheduler can retry.
+ * @returns true when close succeeded (caller may remove from scheduled-closes.json).
+ */
+async function executeScheduledCloseEntry(
+  session: IgSession,
+  io: Server,
+  s: ScheduledCloseEntry,
+  successLogLabel: string
+): Promise<boolean> {
+  try {
+    let posBeforeClose: Awaited<ReturnType<typeof getPositions>>[number] | undefined;
+    try {
+      const positions = await getPositions(session);
+      posBeforeClose = positions.find((p) => p.dealId === s.dealId);
+      if (!posBeforeClose) {
+        io.emit('log', `Scheduled close skipped (${s.dealId}): position no longer open`);
+        return true;
+      }
+    } catch {
+      /* ignore – still attempt close */
+    }
+    recentlyClosedByUs[s.dealId] = Date.now();
+    setPendingCloseReason(s.dealId, 'scheduled');
+    const closeResult = await closePosition(session, { dealId: s.dealId, direction: s.direction, size: s.size });
+    let closeConf: CloseConfirmation | undefined;
+    try {
+      const conf = await pollDealConfirmation(session, closeResult.dealReference, { maxAttempts: 15, intervalMs: 300 });
+      if (conf?.dealStatus === 'ACCEPTED') {
+        closeConf = { level: conf.level, profit: conf.profit, profitCurrency: conf.profitCurrency };
+      }
+    } catch { /* ignore */ }
+    if (posBeforeClose) {
+      closeConf = await enrichCloseConfFromHistory(session, posBeforeClose, closeConf, session.currencyIsoCode);
+      await recordTransactionFromPosition(io, session, posBeforeClose, s.size, closeConf, session.currencyIsoCode, {
+        closeReason: 'scheduled',
+      });
+    }
+    io.emit('log', `${successLogLabel}: ${s.dealId}`);
+    io.emit('position_closed', { dealId: s.dealId });
+    await pollAndEmitPositions(session, io);
+    return true;
+  } catch (err) {
+    delete recentlyClosedByUs[s.dealId];
+    const msg = err instanceof Error ? err.message : 'Close failed';
+    io.emit('log', `Scheduled close error (${s.dealId}): ${msg}`);
+    return false;
+  }
+}
+
 type LiveChartSeedSample = {
   ts: number;
   mid: number;
@@ -1024,41 +1099,14 @@ function persistAndRunScheduler(session: IgSession, io: Server): void {
   closeSchedulerTimer = setInterval(async () => {
     const now = Date.now();
     const toRun = scheduledCloses.filter((s) => now >= s.closeAt);
-    scheduledCloses = scheduledCloses.filter((s) => now < s.closeAt);
-    saveScheduledCloses(scheduledCloses);
-    emitScheduledCloses(io);
     for (const s of toRun) {
-      try {
-        let posBeforeClose: Awaited<ReturnType<typeof getPositions>>[number] | undefined;
-        try {
-          const positions = await getPositions(session);
-          posBeforeClose = positions.find((p) => p.dealId === s.dealId);
-        } catch {
-          /* ignore */
-        }
-        recentlyClosedByUs[s.dealId] = Date.now();
-        setPendingCloseReason(s.dealId, 'scheduled');
-        const closeResult = await closePosition(session, { dealId: s.dealId, direction: s.direction, size: s.size });
-        let closeConf: CloseConfirmation | undefined;
-        try {
-          const conf = await pollDealConfirmation(session, closeResult.dealReference, { maxAttempts: 15, intervalMs: 300 });
-          if (conf?.dealStatus === 'ACCEPTED') closeConf = { level: conf.level, profit: conf.profit, profitCurrency: conf.profitCurrency };
-        } catch { /* ignore */ }
-        if (posBeforeClose) {
-          closeConf = await enrichCloseConfFromHistory(session, posBeforeClose, closeConf, session.currencyIsoCode);
-          await recordTransactionFromPosition(io, session, posBeforeClose, s.size, closeConf, session.currencyIsoCode, {
-            closeReason: 'scheduled',
-          });
-        }
-        io.emit('log', 'Position closed at scheduled time: ' + s.dealId);
-        io.emit('position_closed', { dealId: s.dealId });
-        await pollAndEmitPositions(session, io);
-      } catch (err) {
-        delete recentlyClosedByUs[s.dealId];
-        const msg = err instanceof Error ? err.message : 'Close failed';
-        io.emit('log', 'Scheduled close error: ' + msg);
+      const ok = await executeScheduledCloseEntry(session, io, s, 'Position closed at scheduled time');
+      if (ok) {
+        scheduledCloses = scheduledCloses.filter((row) => row.dealId !== s.dealId);
       }
     }
+    saveScheduledCloses(scheduledCloses);
+    emitScheduledCloses(io);
     if (scheduledCloses.length === 0 && closeSchedulerTimer) {
       clearInterval(closeSchedulerTimer);
       closeSchedulerTimer = null;
@@ -1069,41 +1117,14 @@ function persistAndRunScheduler(session: IgSession, io: Server): void {
 async function runOverdueCloses(session: IgSession, io: Server): Promise<void> {
   const now = Date.now();
   const toRun = scheduledCloses.filter((s) => now >= s.closeAt);
-  scheduledCloses = scheduledCloses.filter((s) => now < s.closeAt);
-  saveScheduledCloses(scheduledCloses);
-  emitScheduledCloses(io);
   for (const s of toRun) {
-    try {
-      let posBeforeClose: Awaited<ReturnType<typeof getPositions>>[number] | undefined;
-      try {
-        const positions = await getPositions(session);
-        posBeforeClose = positions.find((p) => p.dealId === s.dealId);
-      } catch {
-        /* ignore */
-      }
-      recentlyClosedByUs[s.dealId] = Date.now();
-      setPendingCloseReason(s.dealId, 'scheduled');
-      const closeResult = await closePosition(session, { dealId: s.dealId, direction: s.direction, size: s.size });
-      let closeConf: CloseConfirmation | undefined;
-      try {
-        const conf = await pollDealConfirmation(session, closeResult.dealReference, { maxAttempts: 15, intervalMs: 300 });
-        if (conf?.dealStatus === 'ACCEPTED') closeConf = { level: conf.level, profit: conf.profit, profitCurrency: conf.profitCurrency };
-      } catch { /* ignore */ }
-      if (posBeforeClose) {
-        closeConf = await enrichCloseConfFromHistory(session, posBeforeClose, closeConf, session.currencyIsoCode);
-        await recordTransactionFromPosition(io, session, posBeforeClose, s.size, closeConf, session.currencyIsoCode, {
-          closeReason: 'scheduled',
-        });
-      }
-      io.emit('log', 'Position closed (overdue): ' + s.dealId);
-      io.emit('position_closed', { dealId: s.dealId });
-      await pollAndEmitPositions(session, io);
-    } catch (err) {
-      delete recentlyClosedByUs[s.dealId];
-      const msg = err instanceof Error ? err.message : 'Close failed';
-      io.emit('log', 'Scheduled close error: ' + msg);
+    const ok = await executeScheduledCloseEntry(session, io, s, 'Position closed (overdue)');
+    if (ok) {
+      scheduledCloses = scheduledCloses.filter((row) => row.dealId !== s.dealId);
     }
   }
+  saveScheduledCloses(scheduledCloses);
+  emitScheduledCloses(io);
 }
 
 type EngineStatus = 'ready' | 'connected' | 'running' | 'stopped';
@@ -1141,21 +1162,24 @@ export function registerSocketHandlers(io: Server): void {
   const MARKET_DETAILS_REUSE_MS = 120000;
   let persistStreamSamplesWhileTrading = false;
 
-  async function executeRulesForcedCloseSweep(epic: string): Promise<void> {
-    if (!currentSession) return;
+  /** @returns true when epic has no open positions left (forced close done for today). */
+  async function executeRulesForcedCloseSweep(epic: string): Promise<boolean> {
+    if (!currentSession) return true;
     const cfg = loadConfig();
     const epicTrim = (epic?.trim() || cfg.epic || '').trim();
-    if (!epicTrim) return;
+    if (!epicTrim) return true;
+    let anyError = false;
     try {
       const positions = await getPositions(currentSession);
       const forEpic = positions.filter((p) => p.epic === epicTrim);
-      if (forEpic.length === 0) return;
+      if (forEpic.length === 0) return true;
       const now = Date.now();
-      const scheduledDealIds = new Set(
-        scheduledCloses.filter((s) => s.closeAt <= now + 60000).map((s) => s.dealId)
-      );
+      const scheduledDeferIds = scheduledCloseDeferDealIds(now, scheduledCloses);
       for (const pos of forEpic) {
-        if (scheduledDealIds.has(pos.dealId)) continue;
+        if (scheduledDeferIds.has(pos.dealId)) {
+          io.emit('log', `Rules forced close deferred (${pos.dealId}): scheduled close due within 60s`);
+          continue;
+        }
         try {
           const posBeforeClose = pos;
           recentlyClosedByUs[pos.dealId] = Date.now();
@@ -1198,14 +1222,26 @@ export function registerSocketHandlers(io: Server): void {
           io.emit('position_closed', { dealId: pos.dealId });
         } catch (err) {
           delete recentlyClosedByUs[pos.dealId];
+          anyError = true;
           const msg = err instanceof Error ? err.message : 'Close failed';
           io.emit('log', 'Rules forced close error (' + pos.dealId + '): ' + msg);
         }
       }
       await pollAndEmitPositions(currentSession, io);
+      const after = await getPositions(currentSession);
+      const stillOpen = after.filter((p) => p.epic === epicTrim);
+      if (stillOpen.length > 0) {
+        io.emit(
+          'log',
+          `Rules forced close incomplete — ${stillOpen.length} position(s) still open for ${epicTrim} (will retry)`
+        );
+        return false;
+      }
+      return !anyError;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Rules forced close sweep failed';
       io.emit('log', msg);
+      return false;
     }
   }
 
@@ -2635,18 +2671,21 @@ export function registerSocketHandlers(io: Server): void {
       const selectedDays = selectedDaysRaw
         ? Array.from(new Set(selectedDaysRaw.map((d) => (d || '').trim()).filter(Boolean))).sort()
         : null;
-      const intradayOnly = params.intradayOnly !== false;
       const dateFilterUsed = !!(fromDate || toDate || (selectedDays && selectedDays.length > 0));
       const noDataMsgSuffix = dateFilterUsed ? ' in date range' : '';
-      const MAX_CARRYOVER_SAMPLES = 150000;
-      const usePerDay = intradayOnly;
+      const MAX_CARRYOVER_SAMPLES = parseMaxCarryoverSamples();
+      /** Always live-like carry-over (legacy intradayOnly param ignored). */
+      const usePerDay = false;
       const cfg = loadConfig();
       const inst = epic && cfg.ui?.instruments?.[epic] ? cfg.ui.instruments[epic] : null;
       const defaultDealSize = params.dealSize ?? inst?.dealSize ?? cfg.ui?.dealSize ?? cfg.defaultSize ?? '1';
 
       const ruleSets = Array.isArray(params.ruleSets) ? params.ruleSets : undefined;
-      const backtestRuleSets = Array.isArray(params.backtestRuleSets) ? params.backtestRuleSets : undefined;
-      const useRuleSets = ruleSets && ruleSets.length > 0 && backtestRuleSets && backtestRuleSets.length > 0;
+      const backtestRuleSets =
+        Array.isArray(params.backtestRuleSets) && params.backtestRuleSets.length > 0
+          ? params.backtestRuleSets
+          : undefined;
+      const useRuleSets = !!(ruleSets && ruleSets.length > 0);
 
       const dealingResolved = await resolveDealingForBacktest(
         epic,
@@ -2738,7 +2777,9 @@ export function registerSocketHandlers(io: Server): void {
           inst?.tradingRulesScheduleActiveDate,
           ui?.tradingRulesScheduleActiveDate
         ) || undefined,
-        scheduleTimezone: params.scheduleTimezone?.trim() || undefined,
+        scheduleTimezone:
+          resolveScheduleString(params.scheduleTimezone, inst?.tradingRulesScheduleTimezone, undefined)
+          || undefined,
         forcedCloseTime: resolveScheduleString(
           params.forcedCloseTime,
           inst?.tradingRulesForcedCloseTime,
@@ -3088,15 +3129,98 @@ export function registerSocketHandlers(io: Server): void {
         completedTrades: 0,
         pnlDenom: pnlDenomCo,
       }));
-      for (const blockDays of blocks) {
+      for (let blockIndex = 0; blockIndex < blocks.length; blockIndex++) {
+        const blockDays = blocks[blockIndex];
+        const isLastBlock = blockIndex === blocks.length - 1;
         if (cancelled) {
           activeAnalyseBySocket.delete(socket.id);
           socket.emit('analyse_recording_report', { error: 'Cancelled' });
           return;
         }
-        const blockSamples = getRecordedSamplesFiltered(epic, { days: blockDays });
-        if (blockSamples.length === 0) {
-          daysProcessed += blockDays.length;
+        io.emit('log', `[Backtest] Block ${blockDays[0]}–${blockDays[blockDays.length - 1]} (${blockDays.length} day(s))`);
+        for (let di = 0; di < blockDays.length; di++) {
+          if (cancelled) {
+            activeAnalyseBySocket.delete(socket.id);
+            socket.emit('analyse_recording_report', { error: 'Cancelled' });
+            return;
+          }
+          const day = blockDays[di];
+          const isLastDayInBlock = di === blockDays.length - 1;
+          const daySamples = getRecordedSamplesFiltered(epic, { days: [day] });
+          if (daySamples.length === 0) {
+            daysProcessed += 1;
+            socket.emit('analyse_recording_progress', buildAnalyseProgressPayload({
+              processed: daysProcessed,
+              total: days.length,
+              completedGainLoss,
+              completedWins,
+              completedLosses,
+              completedTrades,
+              pnlDenom: pnlDenomCo,
+            }));
+            continue;
+          }
+          if (daySamples.length > MAX_CARRYOVER_SAMPLES) {
+            activeAnalyseBySocket.delete(socket.id);
+            socket.emit('analyse_recording_report', {
+              error:
+                `Too many samples for ${day} (${daySamples.length.toLocaleString()}, `
+                + `limit ${MAX_CARRYOVER_SAMPLES.toLocaleString()}). Raise BACKTEST_MAX_CARRYOVER_SAMPLES.`,
+            });
+            return;
+          }
+          // One day per worker run (scales to multi-week). No end-of-day flatten except block gaps / final history end.
+          const dayConfig: BacktestConfig = {
+            ...config,
+            closeOpenAtPeriodEnd:
+              !isLastBlock && isLastDayInBlock ? true : isLastBlock && isLastDayInBlock ? false : false,
+          };
+          io.emit('log', `[Backtest] Day ${daysProcessed + 1}/${days.length}: ${day} — ${daySamples.length.toLocaleString()} samples`);
+          let dayReport: BacktestReport;
+          try {
+            dayReport = await runBacktestInWorker(workerPath, daySamples, dayConfig, false, {
+              isCancelled: () => cancelled,
+              onWorker: (worker) => { currentWorker = worker; },
+              timeoutMs: carryoverWorkerTimeoutMs(daySamples.length, 1),
+              onSampleProgress: (processed, total, stats) => {
+                socket.emit('analyse_recording_progress', buildAnalyseProgressPayload({
+                  processed: daysProcessed,
+                  total: days.length,
+                  currentDay: day,
+                  daySampleProcessed: processed,
+                  daySampleTotal: total,
+                  completedGainLoss,
+                  completedWins,
+                  completedLosses,
+                  completedTrades,
+                  partial: stats,
+                  pnlDenom: pnlDenomCo,
+                }));
+              },
+            });
+          } catch (err) {
+            finishAnalyseWithWorkerError(socket, io, cancelled, err);
+            return;
+          }
+          io.emit('log', `[Backtest] Day ${day} done — ${dayReport.tradeCount} trade(s)`);
+          allTrades.push(...dayReport.trades);
+          totalGainLoss += dayReport.totalGainLoss;
+          totalSamples += dayReport.sampleCount;
+          openAtEndTotal += dayReport.openAtEnd ?? 0;
+          if (dayReport.ruleBlockerCounts) {
+            for (const b of dayReport.ruleBlockerCounts) {
+              const k = blockerRowKey(b);
+              blockerAggregate.set(k, (blockerAggregate.get(k) ?? 0) + b.missedOpenEpisodeCount);
+            }
+          }
+          if (dayReport.startTs && (startTs === 0 || dayReport.startTs < startTs)) startTs = dayReport.startTs;
+          if (dayReport.endTs && dayReport.endTs > endTs) endTs = dayReport.endTs;
+          completedGainLoss += dayReport.totalGainLoss;
+          completedWins += dayReport.winningTrades;
+          completedLosses += dayReport.losingTrades;
+          completedTrades += dayReport.tradeCount;
+          consecutiveLossHaltDays += dayReport.consecutiveLossHaltDays ?? 0;
+          daysProcessed += 1;
           socket.emit('analyse_recording_progress', buildAnalyseProgressPayload({
             processed: daysProcessed,
             total: days.length,
@@ -3106,71 +3230,8 @@ export function registerSocketHandlers(io: Server): void {
             completedTrades,
             pnlDenom: pnlDenomCo,
           }));
-          continue;
+          await new Promise<void>((resolve) => setImmediate(resolve));
         }
-        if (blockSamples.length > MAX_CARRYOVER_SAMPLES) {
-          activeAnalyseBySocket.delete(socket.id);
-          socket.emit('analyse_recording_report', {
-            error: `Too many samples in one consecutive carry-over block (${blockSamples.length.toLocaleString()}). Select fewer consecutive days.`,
-          });
-          return;
-        }
-        io.emit('log', `[Backtest] Block ${blockDays[0]}–${blockDays[blockDays.length - 1]} — ${blockSamples.length.toLocaleString()} samples`);
-        let report: BacktestReport;
-        try {
-          report = await runBacktestInWorker(workerPath, blockSamples, config, false, {
-            isCancelled: () => cancelled,
-            onWorker: (worker) => { currentWorker = worker; },
-            timeoutMs: parseBacktestDayTimeoutMs() * Math.max(1, blockDays.length),
-            onSampleProgress: (processed, total, stats) => {
-              socket.emit('analyse_recording_progress', buildAnalyseProgressPayload({
-                processed: daysProcessed,
-                total: days.length,
-                currentDay: blockDays.join(' → '),
-                daySampleProcessed: processed,
-                daySampleTotal: total,
-                completedGainLoss,
-                completedWins,
-                completedLosses,
-                completedTrades,
-                partial: stats,
-                pnlDenom: pnlDenomCo,
-              }));
-            },
-          });
-        } catch (err) {
-          finishAnalyseWithWorkerError(socket, io, cancelled, err);
-          return;
-        }
-        io.emit('log', `[Backtest] Block done — ${report.tradeCount} trade(s)`);
-        allTrades.push(...report.trades);
-        totalGainLoss += report.totalGainLoss;
-        totalSamples += report.sampleCount;
-        openAtEndTotal += report.openAtEnd ?? 0;
-        if (report.ruleBlockerCounts) {
-          for (const b of report.ruleBlockerCounts) {
-            const k = blockerRowKey(b);
-            blockerAggregate.set(k, (blockerAggregate.get(k) ?? 0) + b.missedOpenEpisodeCount);
-          }
-        }
-        if (report.startTs && (startTs === 0 || report.startTs < startTs)) startTs = report.startTs;
-        if (report.endTs && report.endTs > endTs) endTs = report.endTs;
-        completedGainLoss += report.totalGainLoss;
-        completedWins += report.winningTrades;
-        completedLosses += report.losingTrades;
-        completedTrades += report.tradeCount;
-        consecutiveLossHaltDays += report.consecutiveLossHaltDays ?? 0;
-        daysProcessed += blockDays.length;
-        socket.emit('analyse_recording_progress', buildAnalyseProgressPayload({
-          processed: daysProcessed,
-          total: days.length,
-          completedGainLoss,
-          completedWins,
-          completedLosses,
-          completedTrades,
-          pnlDenom: pnlDenomCo,
-        }));
-        await new Promise<void>((resolve) => setImmediate(resolve));
       }
       activeAnalyseBySocket.delete(socket.id);
       if (cancelled) {
@@ -3260,13 +3321,11 @@ export function registerSocketHandlers(io: Server): void {
       };
       const contractSize = liveMarketContextByEpic[epic]?.contractSize ?? 1;
       const base = buildLiveBacktestConfig(cfg, epic, filterOpts, contractSize);
-      const ruleSetsFilter =
-        Array.isArray(params.backtestRuleSets) && params.backtestRuleSets.length > 0
-          ? params.backtestRuleSets
-          : (['BUY', 'SELL'] as const);
       const config: BacktestConfig = {
         ...base,
-        backtestRuleSets: [...ruleSetsFilter],
+        ...(Array.isArray(params.backtestRuleSets) && params.backtestRuleSets.length > 0
+          ? { backtestRuleSets: [...params.backtestRuleSets] }
+          : {}),
         dynamicStopLossBuy: resolveDynamicStopLossForBacktest(epic, cfg, 'rules-buy'),
         dynamicStopLossSell: resolveDynamicStopLossForBacktest(epic, cfg, 'rules-sell'),
         simulateIgAmendThrottle: params.simulateIgAmendThrottle !== false,
@@ -3788,6 +3847,12 @@ export function registerSocketHandlers(io: Server): void {
         socket.emit('order_error', msg);
       }
     });
+
+    // Rules/probes status before slow IG sync so a new browser tab is not stuck on “syncing probes”.
+    const epicForStatus = (cfg.epic || '').trim();
+    if (epicForStatus && getLiveRulesEngineDeps()) {
+      emitLiveRulesHostStatus(io, epicForStatus, socket);
+    }
 
     void pushClientSessionState(socket, cfg);
   });

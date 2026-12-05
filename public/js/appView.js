@@ -90,14 +90,6 @@ export function initAppView(opts) {
     });
   }
 
-  var openTradeRulesBtn = document.getElementById('researchOpenTradeRulesBtn');
-  if (openTradeRulesBtn) {
-    openTradeRulesBtn.addEventListener('click', function () {
-      if (!workspaceReady) return;
-      setView('trade');
-    });
-  }
-
   updateNavButtons();
   applyLayout();
 

@@ -77,8 +77,8 @@ export type LiveRulesEngineDeps = {
   getContractSize: (epic: string) => number;
   countOpenSlots: (epic: string) => Promise<number>;
   placeRulesDeal: (params: PlaceRulesDealParams) => Promise<boolean>;
-  /** Flatten open rules positions at configured forced-close time. */
-  runForcedCloseSweep: (epic: string) => Promise<void>;
+  /** Flatten open rules positions at configured forced-close time. True = nothing left open for epic. */
+  runForcedCloseSweep: (epic: string) => Promise<boolean>;
   log: (msg: string) => void;
   emitStatus: (payload: LiveRulesStatusPayload) => void;
 };
@@ -243,8 +243,13 @@ export function buildLiveBacktestConfig(cfg: UserConfig, epic: string, filterOpt
     scheduleActiveDate: inst?.tradingRulesScheduleActiveDate ?? ui.tradingRulesScheduleActiveDate,
     scheduleTimezone: scheduleTz,
     forcedCloseTime: forcedCloseTime(cfg, inst),
-    dealSize: '1',
+    stopAfterConsecutiveLosses: stopAfterConsecutiveLosses(cfg, inst),
+    pauseOnLossSecondsBuy: pauseOnLossSecondsSide(cfg, inst, 'buy'),
+    pauseOnLossSecondsSell: pauseOnLossSecondsSide(cfg, inst, 'sell'),
+    dealSize: inst?.dealSize ?? cfg.ui?.dealSize ?? cfg.defaultSize ?? '1',
     contractSize,
+    simulateIgAmendThrottle: true,
+    matchLiveDealCooldown: true,
   };
 }
 
@@ -254,6 +259,21 @@ function pauseOnLossSeconds(cfg: UserConfig, inst: InstrumentSettings | null): n
     ?? inst?.tradingRulesPauseOnLossSecondsBuy
     ?? inst?.tradingRulesPauseOnLossSecondsSell
     ?? cfg.ui?.tradingRulesPauseOnLossSeconds;
+  if (typeof pick !== 'number' || isNaN(pick) || pick < 0) return 0;
+  return Math.min(pick, 86400);
+}
+
+function pauseOnLossSecondsSide(
+  cfg: UserConfig,
+  inst: InstrumentSettings | null,
+  side: 'buy' | 'sell'
+): number {
+  const sidePick =
+    side === 'buy'
+      ? inst?.tradingRulesPauseOnLossSecondsBuy
+      : inst?.tradingRulesPauseOnLossSecondsSell;
+  const legacy = inst?.tradingRulesPauseOnLossSeconds ?? cfg.ui?.tradingRulesPauseOnLossSeconds;
+  const pick = sidePick ?? legacy;
   if (typeof pick !== 'number' || isNaN(pick) || pick < 0) return 0;
   return Math.min(pick, 86400);
 }
@@ -325,9 +345,13 @@ async function runForcedCloseIfNeeded(
   if (!fc || !isPastForcedClose(nowMs, fc, tz)) return;
   const today = dateKeyInTimezone(nowMs, tz);
   if (rt.forcedCloseLastRunDate === today) return;
-  rt.forcedCloseLastRunDate = today;
   deps.log(`Server rules forced close at ${fc} — flattening open positions`);
-  await deps.runForcedCloseSweep(epic);
+  const complete = await deps.runForcedCloseSweep(epic);
+  if (complete) {
+    rt.forcedCloseLastRunDate = today;
+  } else {
+    deps.log('Server rules forced close incomplete — will retry on next maintenance tick');
+  }
 }
 
 /** Next forced-close instant as ISO (schedule timezone). */

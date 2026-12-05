@@ -128,6 +128,26 @@ export function formatProbeSampleCount(count, expectedCount, coveragePct) {
 }
 
 /** Short lookback fill status for each probe column (full detail in title). */
+/**
+ * Whether server probe coverage satisfies required horizons (same rows as live_rules_status).
+ * @returns {boolean|null} null when server coverage not available yet
+ */
+export function serverProbeCoverageReady(serverCov, need) {
+  if (!serverCov || !need) return null;
+  var keys = ['short', 'medium', 'long'];
+  var checked = false;
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (!need[k]) continue;
+    checked = true;
+    var row = serverCov[k];
+    if (!row) return null;
+    if (row.lowCoverage) return false;
+  }
+  if (!checked) return true;
+  return true;
+}
+
 export function formatProbeLookbackStatus(row) {
   if (!row) return { text: '—', warn: false, title: '' };
   var fullTitle = warningForRow(row) || '';

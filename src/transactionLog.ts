@@ -1,12 +1,12 @@
 /**
- * Transaction log – persisted to transactions.json, rolls at 200 entries.
+ * Transaction log – persisted to transactions.json, rolls at 500 entries.
  */
 import fs from 'fs';
 import path from 'path';
 import type { IgProfileId } from './config';
 
 const TRANSACTIONS_PATH = path.join(process.cwd(), 'transactions.json');
-const MAX_TRANSACTIONS = 200;
+const MAX_TRANSACTIONS = 500;
 
 export type DealSource = 'rules' | 'manual' | 'order';
 

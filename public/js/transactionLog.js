@@ -177,25 +177,14 @@ function renderTransactionRow(tx, dealMeta) {
 }
 
 /** Shared list + total for modal and pop-out (same markup). */
-export function buildTransactionLogView(transactions) {
-  var chronological = Array.isArray(transactions) ? transactions.slice() : [];
-  var dealMeta = buildDealPairMeta(chronological);
-  var list = chronological.slice().reverse();
-  var listHtml;
-  if (list.length === 0) {
-    listHtml = '<p class="text-slate-500 text-xs py-2">No transactions</p>';
-  } else {
-    listHtml =
-      renderListHeader() +
-      list
-        .map(function (tx) {
-          return renderTransactionRow(tx, dealMeta);
-        })
-        .join('');
-  }
+/** Sum realised P/L from closed rows (same logic as deals log footer). */
+export function summarizeDealsLogNetPl(transactions) {
+  var chronological = Array.isArray(transactions) ? transactions : [];
   var totalsByCur = {};
+  var closedCount = 0;
   chronological.forEach(function (tx) {
     if (tx.type === 'open') return;
+    closedCount++;
     var c = tx.currency && String(tx.currency).trim() ? String(tx.currency).trim() : '—';
     totalsByCur[c] = (totalsByCur[c] || 0) + (tx.profitLoss || 0);
   });
@@ -214,10 +203,46 @@ export function buildTransactionLogView(transactions) {
       .join(' + ');
   }
   var singleTotal = curKeys.length === 1 ? totalsByCur[curKeys[0]] : null;
+  var plTone = 'neutral';
+  if (curKeys.length === 1 && singleTotal != null) plTone = singleTotal >= 0 ? 'up' : 'down';
+  var detail =
+    closedCount > 0
+      ? closedCount + ' closed' + (closedCount === 1 ? '' : 's') + ' in log'
+      : 'Reset log at start of each run';
+  return { totalText: totalText, closedCount: closedCount, plTone: plTone, detail: detail };
+}
+
+export function buildTransactionLogView(transactions) {
+  var chronological = Array.isArray(transactions) ? transactions.slice() : [];
+  var dealMeta = buildDealPairMeta(chronological);
+  var list = chronological.slice().reverse();
+  var listHtml;
+  if (list.length === 0) {
+    listHtml = '<p class="text-slate-500 text-xs py-2">No transactions</p>';
+  } else {
+    listHtml =
+      renderListHeader() +
+      list
+        .map(function (tx) {
+          return renderTransactionRow(tx, dealMeta);
+        })
+        .join('');
+  }
+  var net = summarizeDealsLogNetPl(chronological);
   var totalClass =
     'font-mono font-semibold ' +
-    (curKeys.length === 1 ? (singleTotal >= 0 ? 'text-emerald-500' : 'text-red-500') : 'text-slate-300');
-  return { listHtml: listHtml, totalText: totalText, totalClass: totalClass };
+    (net.plTone === 'up' ? 'text-emerald-500' : net.plTone === 'down' ? 'text-red-500' : 'text-slate-300');
+  return { listHtml: listHtml, totalText: net.totalText, totalClass: totalClass };
+}
+
+function notifyTransactionsUpdated(transactions, view) {
+  if (typeof window === 'undefined' || !window.dispatchEvent) return;
+  var net = summarizeDealsLogNetPl(transactions);
+  window.dispatchEvent(
+    new CustomEvent('tiddeli:transactions-updated', {
+      detail: { transactions: transactions, net: net, view: view }
+    })
+  );
 }
 
 export function initTransactionLog(socket) {
@@ -260,7 +285,9 @@ export function initTransactionLog(socket) {
   function render(transactions) {
     if (!listEl || !totalEl) return;
     lastTransactions = Array.isArray(transactions) ? transactions.slice() : [];
-    applyTransactionLogView(buildTransactionLogView(lastTransactions));
+    var view = buildTransactionLogView(lastTransactions);
+    applyTransactionLogView(view);
+    notifyTransactionsUpdated(lastTransactions, view);
     pushDealsPopoutSnapshot();
   }
 

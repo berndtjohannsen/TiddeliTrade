@@ -446,7 +446,7 @@ export function initOrder(socket, state, log) {
       saveOrderSettings();
     });
   }
-  ['orderDynamicStopLossTrigger', 'orderDynamicStopLossLock'].forEach(function (id) {
+  ['orderDynamicStopLossTrigger', 'orderDynamicStopLossTrailGap'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) {
       el.addEventListener('change', function () {

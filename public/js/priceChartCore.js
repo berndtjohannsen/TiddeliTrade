@@ -215,12 +215,28 @@ export function drawLiveProbeChart(canvas, opts) {
   var plotH = h - padT - padB;
   var sampleT0 = samples[0].ts;
   var sampleT1 = samples[samples.length - 1].ts;
+  var tradeMarkers = opts.tradeMarkers || [];
   var t0 = Math.min(sampleT0, refTs - (probeMs && probeMs.long ? probeMs.long : 0));
   var t1 = Math.max(sampleT1, refTs);
+  for (var ti = 0; ti < tradeMarkers.length; ti++) {
+    var mts = tradeMarkers[ti].ts;
+    if (mts == null || isNaN(mts)) continue;
+    t0 = Math.min(t0, mts);
+    t1 = Math.max(t1, mts);
+  }
   if (t1 - t0 < 60000) {
     t0 = refTs - 60000;
     t1 = refTs + 5000;
+    for (var tj = 0; tj < tradeMarkers.length; tj++) {
+      var mtsMin = tradeMarkers[tj].ts;
+      if (mtsMin == null || isNaN(mtsMin)) continue;
+      t0 = Math.min(t0, mtsMin);
+      t1 = Math.max(t1, mtsMin);
+    }
   }
+  var edgePad = Math.min(180000, Math.max(5000, (t1 - t0) * 0.02));
+  t0 -= edgePad;
+  t1 += edgePad;
   var tSpan = t1 - t0 || 1;
 
   var mids = [];
@@ -387,7 +403,6 @@ export function drawLiveProbeChart(canvas, opts) {
       ctx.stroke();
     }
   }
-  var tradeMarkers = opts.tradeMarkers || [];
   for (var mi = 0; mi < tradeMarkers.length; mi++) {
     drawTradeVerticalMarker(tradeMarkers[mi]);
   }

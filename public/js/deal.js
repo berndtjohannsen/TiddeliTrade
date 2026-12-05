@@ -241,7 +241,7 @@ export function initDeal(socket, state, log) {
       saveDealSettings();
     });
   }
-  ['dealDynamicStopLossTrigger', 'dealDynamicStopLossLock'].forEach(function (id) {
+  ['dealDynamicStopLossTrigger', 'dealDynamicStopLossTrailGap'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) {
       el.addEventListener('change', function () {

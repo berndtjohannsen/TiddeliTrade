@@ -11,6 +11,15 @@ export const TRADE_PROFILE_FILE_EXT = '.tiddeli-profile.json';
 /** Profile keys regenerated on import — never taken from the file. */
 const RUNTIME_PROFILE_KEYS = ['id'];
 
+/** Never included in Trade profile export/import (test runs live in backtestRuns). */
+const TEST_DATA_PROFILE_KEYS = [
+  'savedReport',
+  'lastResult',
+  'lastRunLabel',
+  'analyseOptions',
+  'backtestRuns'
+];
+
 /**
  * Per-format-version migrations on the envelope (not the inner profile shape).
  * Add entries when breaking envelope fields change; profile fields pass through untouched.
@@ -39,6 +48,26 @@ export function stripRuntimeProfileFields(profile) {
   return clone;
 }
 
+/**
+ * Trade profile payload for export/storage: rules + engine + optional dealing schedule only.
+ * Strips backtest run results and per-day day-start caches from Research.
+ */
+export function sanitizeProfileForExport(profile) {
+  if (!profile || typeof profile !== 'object') return {};
+  var out = {
+    name: profile.name,
+    savedAt: profile.savedAt,
+    strategy: profile.strategy ? deepCloneJson(profile.strategy) : undefined,
+    engineControls: profile.engineControls ? deepCloneJson(profile.engineControls) : undefined
+  };
+  if (profile.backtestMarketSnapshot) {
+    var snap = deepCloneJson(profile.backtestMarketSnapshot);
+    delete snap.dayStartByLondonDate;
+    out.backtestMarketSnapshot = snap;
+  }
+  return out;
+}
+
 function sanitizeFilenamePart(name) {
   return String(name || 'profile')
     .trim()
@@ -63,7 +92,7 @@ export function profileExportFilename(profileName) {
  */
 export function buildPersonalExportEnvelope(profile, meta) {
   meta = meta || {};
-  var payload = stripRuntimeProfileFields(profile);
+  var payload = stripRuntimeProfileFields(sanitizeProfileForExport(profile));
   return {
     format: TRADE_PROFILE_FORMAT,
     formatVersion: TRADE_PROFILE_FORMAT_VERSION,
@@ -201,10 +230,7 @@ export function defaultImportedProfileName(profile, sourceInstrumentName) {
  */
 export function prepareImportedProfile(profile, options) {
   options = options || {};
-  var clone = deepCloneJson(profile);
-  for (var i = 0; i < RUNTIME_PROFILE_KEYS.length; i++) {
-    delete clone[RUNTIME_PROFILE_KEYS[i]];
-  }
+  var clone = sanitizeProfileForExport(profile);
   clone.id = newImportProfileId();
   clone.savedAt = Date.now();
   var name = options.name != null ? String(options.name).trim() : '';
@@ -216,10 +242,9 @@ export function prepareImportedProfile(profile, options) {
 }
 
 export function describeExportContents(profile) {
-  var parts = ['Rules & probes', 'Engine controls', 'Analyse options'];
-  if (profile && profile.backtestMarketSnapshot) parts.push('Dealing schedule & day-start cache');
-  if (profile && profile.savedReport) parts.push('Saved backtest report');
-  else if (profile && profile.lastResult) parts.push('Backtest summary');
+  var parts = ['Rules & probes', 'Engine controls'];
+  if (profile && profile.backtestMarketSnapshot) parts.push('Dealing schedule (no backtest day seeds)');
+  parts.push('Test runs: not included — attach in Research after import');
   return parts.join(' · ');
 }
 

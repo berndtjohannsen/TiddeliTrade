@@ -343,6 +343,8 @@ export function getRecordingDbInfo(): {
   dbPath: string;
   recordingDayCalendar: string;
   totalSampleCount: number;
+  /** Set when the DB cannot be read (e.g. corrupt copy missing WAL checkpoint). */
+  dbError?: string;
 } {
   try {
     const database = getDb();
@@ -352,8 +354,15 @@ export function getRecordingDbInfo(): {
       recordingDayCalendar: RECORDING_DAY_CALENDAR,
       totalSampleCount: row?.c ?? 0,
     };
-  } catch {
-    return { dbPath: DB_PATH, recordingDayCalendar: RECORDING_DAY_CALENDAR, totalSampleCount: 0 };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[priceRecorder] getRecordingDbInfo failed:', msg);
+    return {
+      dbPath: DB_PATH,
+      recordingDayCalendar: RECORDING_DAY_CALENDAR,
+      totalSampleCount: 0,
+      dbError: msg,
+    };
   }
 }
 
@@ -509,7 +518,9 @@ export function getAllDayStatsWithBacktestReadiness(): RecordedDayStat[] {
 
     out.sort((a, b) => a.day.localeCompare(b.day) || a.epic.localeCompare(b.epic));
     return out;
-  } catch {
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[priceRecorder] getAllDayStatsWithBacktestReadiness failed:', msg);
     return [];
   }
 }
