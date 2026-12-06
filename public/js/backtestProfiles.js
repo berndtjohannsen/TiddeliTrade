@@ -548,6 +548,10 @@ export function initBacktestProfiles(opts) {
   /** Which profile receives new/updated test runs on Research (per epic). */
   var researchTargetProfileByEpic = Object.create(null);
   var runsListEl = document.getElementById('backtestRunsList');
+  var runsListHintEl = document.getElementById('backtestRunsListHint');
+  var runsListScopeAllEl = document.getElementById('backtestRunsListScopeAll');
+  var runsListScopeProfileEl = document.getElementById('backtestRunsListScopeProfile');
+  var RUNS_LIST_SCOPE_STORAGE_KEY = 'tiddeliTestRunsListScope';
   var pendingSavePayload = null;
   var pendingDelete = null;
   var pendingRename = null;
@@ -808,7 +812,8 @@ export function initBacktestProfiles(opts) {
     }
     if (dirty) {
       detailParts.push(
-        'You have unsaved rule edits on Trade — delete would remove the last saved copy of this profile. Revert or update first.'
+        'Trade has unsaved edits. The saved profile and its test runs will be removed. '
+        + 'Your current Trade rules will stay on screen as Custom (use Save as new… if you want to keep them).'
       );
     } else if (onTrade) {
       detailParts.push('This profile is active on Trade — Deal and rules will use Custom until you pick another profile.');
@@ -817,14 +822,18 @@ export function initBacktestProfiles(opts) {
       if (detailParts.length > 0) {
         deleteDetailEl.textContent = detailParts.join(' ');
         deleteDetailEl.classList.remove('hidden');
+        deleteDetailEl.classList.toggle('text-amber-400', dirty);
+        deleteDetailEl.classList.toggle('text-slate-500', !dirty);
       } else {
         deleteDetailEl.textContent = '';
         deleteDetailEl.classList.add('hidden');
+        deleteDetailEl.classList.remove('text-amber-400');
+        deleteDetailEl.classList.add('text-slate-500');
       }
     }
     if (deleteOkBtn) {
-      deleteOkBtn.disabled = dirty;
-      deleteOkBtn.title = dirty ? 'Resolve unsaved edits before deleting' : '';
+      deleteOkBtn.disabled = false;
+      deleteOkBtn.title = dirty ? 'Delete saved profile; keep current Trade rules as Custom' : '';
     }
     if (deleteModal) {
       deleteModal.classList.remove('hidden');
@@ -836,12 +845,9 @@ export function initBacktestProfiles(opts) {
     if (!pendingDelete) return;
     var epic = pendingDelete.epic;
     var id = pendingDelete.id;
-    if (id === getActiveTradeProfileId(epic) && isActiveProfileDirty(epic)) {
-      if (profilesLog) profilesLog('Revert or update the profile before deleting it.');
-      return;
-    }
+    var hadUnsavedEdits = id === getActiveTradeProfileId(epic) && isActiveProfileDirty(epic);
     hideDeleteModal();
-    deleteProfile(epic, id);
+    deleteProfile(epic, id, { hadUnsavedEdits: hadUnsavedEdits });
   }
 
   function setRenameError(msg) {
@@ -1844,58 +1850,114 @@ export function initBacktestProfiles(opts) {
     syncTradeProfileActiveSummary(epic);
   }
 
+  function getRunsListScope() {
+    try {
+      var stored = localStorage.getItem(RUNS_LIST_SCOPE_STORAGE_KEY);
+      if (stored === 'profile') return 'profile';
+    } catch (_e) {
+      /* ignore */
+    }
+    return 'all';
+  }
+
+  function syncRunsListScopeRadios() {
+    var scope = getRunsListScope();
+    if (runsListScopeAllEl) runsListScopeAllEl.checked = scope === 'all';
+    if (runsListScopeProfileEl) runsListScopeProfileEl.checked = scope === 'profile';
+  }
+
+  function profileNameForRun(epic, run) {
+    if (!run || !run.profileId) return '';
+    var p = findProfile(epic, run.profileId);
+    return p && p.name ? p.name : '';
+  }
+
+  function renderRunListItemHtml(run, epic, activeRunId, showProfileName) {
+    var selected = run.id === activeRunId;
+    var summary = runReportSummary(run);
+    var pl =
+      summary && (summary.totalGainLossPounds != null ? summary.totalGainLossPounds : summary.totalGainLoss);
+    var plCls = pl != null && pl < 0 ? 'text-red-400' : 'text-emerald-400';
+    var plStr = pl != null ? formatPlSummary(summary) : '';
+    var profileLine = '';
+    if (showProfileName) {
+      var pName = profileNameForRun(epic, run);
+      if (pName) {
+        profileLine =
+          '<span class="text-slate-500 font-mono text-[10px] block truncate">' + escapeHtml(pName) + '</span>';
+      }
+    }
+    return (
+      '<li class="group flex items-center gap-0.5 rounded px-1 py-0.5 ' +
+      (selected ? 'bg-sky-900/40 ring-1 ring-sky-600/40' : 'hover:bg-slate-800/60') +
+      '">' +
+      '<button type="button" class="flex-1 min-w-0 text-left" data-run-load="' +
+      escapeHtml(run.id) +
+      '" title="Open this test run report">' +
+      profileLine +
+      '<span class="text-slate-300 font-mono text-[10px] block truncate">' +
+      escapeHtml(run.name) +
+      '</span>' +
+      (plStr && plStr !== '—'
+        ? '<span class="font-mono text-[10px] ' + plCls + '">' + escapeHtml(plStr) + '</span>'
+        : '') +
+      '</button>' +
+      '<button type="button" class="shrink-0 px-1 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 opacity-70 group-hover:opacity-100" data-run-rename="' +
+      escapeHtml(run.id) +
+      '" title="Rename test run">✎</button>' +
+      '<button type="button" class="shrink-0 px-1 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-red-900/50 text-slate-400 hover:text-red-300 opacity-70 group-hover:opacity-100" data-run-delete="' +
+      escapeHtml(run.id) +
+      '" title="Delete test run">×</button>' +
+      '</li>'
+    );
+  }
+
   function renderRunsList(epic) {
     if (!runsListEl) return;
+    var scope = getRunsListScope();
+    if (runsListHintEl) {
+      runsListHintEl.textContent =
+        scope === 'profile'
+          ? 'Runs for the highlighted profile — click a row to open; ✎ rename, × delete.'
+          : 'All saved runs for this instrument — click a row to open; ✎ rename, × delete.';
+    }
+    if (!epic) {
+      runsListEl.innerHTML =
+        '<li class="text-slate-500 text-[11px] py-1">Select an instrument first.</li>';
+      return;
+    }
     var profileId = getResearchTargetProfileId(epic);
-    if (!profileId) {
+    if (scope === 'profile' && !profileId) {
       runsListEl.innerHTML =
         '<li class="text-slate-500 text-[11px] py-1">Select a profile above to list its test runs.</li>';
       return;
     }
-    var profile = findProfile(epic, profileId);
-    var runs = runsForProfile(epic, profileId)
+    var profile = profileId ? findProfile(epic, profileId) : null;
+    var runs =
+      scope === 'profile'
+        ? runsForProfile(epic, profileId)
+        : getRunsForEpic(epic);
+    runs = runs
       .slice()
       .sort(function (a, b) {
         return (b.savedAt || 0) - (a.savedAt || 0);
       });
     if (runs.length === 0) {
       runsListEl.innerHTML =
-        '<li class="text-slate-500 text-[11px] py-1">No test runs for ' +
-        escapeHtml(profile ? profile.name : 'profile') +
-        ' — run Analyse to attach one.</li>';
+        '<li class="text-slate-500 text-[11px] py-1">' +
+        (scope === 'profile'
+          ? 'No test runs for ' +
+            escapeHtml(profile ? profile.name : 'profile') +
+            ' — run Analyse to attach one.'
+          : 'No saved test runs for this instrument — run Analyse to save one.') +
+        '</li>';
       return;
     }
     var activeRunId = getActiveTestRunId(epic);
+    var showProfileName = scope === 'all';
     runsListEl.innerHTML = runs
       .map(function (run) {
-        var selected = run.id === activeRunId;
-        var summary = runReportSummary(run);
-        var pl =
-          summary && (summary.totalGainLossPounds != null ? summary.totalGainLossPounds : summary.totalGainLoss);
-        var plCls = pl != null && pl < 0 ? 'text-red-400' : 'text-emerald-400';
-        var plStr = pl != null ? formatPlSummary(summary) : '';
-        return (
-          '<li class="group flex items-center gap-0.5 rounded px-1 py-0.5 ' +
-          (selected ? 'bg-sky-900/40 ring-1 ring-sky-600/40' : 'hover:bg-slate-800/60') +
-          '">' +
-          '<button type="button" class="flex-1 min-w-0 text-left" data-run-load="' +
-          escapeHtml(run.id) +
-          '" title="Open this test run report">' +
-          '<span class="text-slate-300 font-mono text-[10px] block truncate">' +
-          escapeHtml(run.name) +
-          '</span>' +
-          (plStr && plStr !== '—'
-            ? '<span class="font-mono text-[10px] ' + plCls + '">' + escapeHtml(plStr) + '</span>'
-            : '') +
-          '</button>' +
-          '<button type="button" class="shrink-0 px-1 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 opacity-70 group-hover:opacity-100" data-run-rename="' +
-          escapeHtml(run.id) +
-          '" title="Rename test run">✎</button>' +
-          '<button type="button" class="shrink-0 px-1 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-red-900/50 text-slate-400 hover:text-red-300 opacity-70 group-hover:opacity-100" data-run-delete="' +
-          escapeHtml(run.id) +
-          '" title="Delete test run">×</button>' +
-          '</li>'
-        );
+        return renderRunListItemHtml(run, epic, activeRunId, showProfileName);
       })
       .join('');
   }
@@ -2063,7 +2125,8 @@ export function initBacktestProfiles(opts) {
     return upsertTestRun(epic, profileId, payload);
   }
 
-  function deleteProfile(epic, id) {
+  function deleteProfile(epic, id, opts) {
+    opts = opts || {};
     var profiles = getProfilesForEpic(epic).filter(function (p) {
       return p.id !== id;
     });
@@ -2100,6 +2163,9 @@ export function initBacktestProfiles(opts) {
         renderRunsList(epic);
         if (!wasActive) setActiveLabelForEpic(epic);
         syncTradeExportButton(epic);
+        if (opts.hadUnsavedEdits && profilesLog) {
+          profilesLog('Profile deleted. Current Trade rules kept as Custom (not saved).');
+        }
       });
     });
   }
@@ -2504,6 +2570,27 @@ export function initBacktestProfiles(opts) {
       revertActiveProfile(epic);
     });
   }
+  function onRunsListScopeChange(scope) {
+    try {
+      localStorage.setItem(RUNS_LIST_SCOPE_STORAGE_KEY, scope === 'profile' ? 'profile' : 'all');
+    } catch (_e) {
+      /* ignore */
+    }
+    syncRunsListScopeRadios();
+    renderRunsList(getEpic());
+  }
+  if (runsListScopeAllEl) {
+    runsListScopeAllEl.addEventListener('change', function () {
+      if (runsListScopeAllEl.checked) onRunsListScopeChange('all');
+    });
+  }
+  if (runsListScopeProfileEl) {
+    runsListScopeProfileEl.addEventListener('change', function () {
+      if (runsListScopeProfileEl.checked) onRunsListScopeChange('profile');
+    });
+  }
+  syncRunsListScopeRadios();
+
   if (researchProfilesListEl) {
     researchProfilesListEl.addEventListener('click', function (e) {
       var epic = getEpic();

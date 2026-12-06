@@ -1102,8 +1102,19 @@
           </div>
           <div class="mt-1 pt-1 border-t border-slate-700/60">
             <span class="text-slate-400 font-medium text-[11px]">Previous test runs</span>
-            <p class="text-[10px] text-slate-500 mt-0.5">For the selected profile — click a run to open; ✎ rename, × delete.</p>
-            <ul id="backtestRunsList" class="flex flex-col gap-0.5 max-h-32 overflow-y-auto text-[11px] mt-1"></ul>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5">
+              <span class="text-slate-500 text-[10px]">Show:</span>
+              <label class="flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer">
+                <input type="radio" name="backtestRunsListScope" id="backtestRunsListScopeAll" value="all" class="rounded-full bg-slate-800 border-slate-600 text-violet-500" checked>
+                <span>All runs (this instrument)</span>
+              </label>
+              <label class="flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer">
+                <input type="radio" name="backtestRunsListScope" id="backtestRunsListScopeProfile" value="profile" class="rounded-full bg-slate-800 border-slate-600 text-violet-500">
+                <span>Selected profile only</span>
+              </label>
+            </div>
+            <p id="backtestRunsListHint" class="text-[10px] text-slate-500 mt-0.5">All saved runs — click a row to open; ✎ rename, × delete.</p>
+            <ul id="backtestRunsList" class="flex flex-col gap-0.5 max-h-48 overflow-y-auto text-[11px] mt-1"></ul>
           </div>
         </div>
         <div class="flex flex-col gap-1 mb-2 text-xs border-t border-slate-800 pt-2">
