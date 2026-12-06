@@ -1141,6 +1141,11 @@
         <div id="testRulesReport" class="hidden mt-2 rounded-lg bg-slate-800 border border-slate-700 p-2 text-xs">
           <h4 class="text-slate-400 font-medium mb-1.5">Backtest report <span class="text-violet-400/80 font-normal">(simulated)</span></h4>
           <dl id="testRulesReportBody" class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-slate-300"></dl>
+          <div id="testRulesDslTuningSection" class="hidden mt-2 pt-2 border-t border-violet-700/50">
+            <h5 class="text-violet-300/90 font-medium mb-1" data-tooltip="Heuristic suggestions from peak profit and DSL exits in this simulation — not guaranteed to improve live results.">DSL tuning (this run)</h5>
+            <ul id="testRulesDslTuningList" class="text-slate-300 space-y-1.5 text-[11px] leading-snug"></ul>
+            <p id="testRulesDslTuningNotes" class="text-[10px] text-slate-500 mt-1 space-y-0.5"></p>
+          </div>
           <div id="testRulesTradeListSection" class="hidden mt-2 pt-2 border-t-2 border-sky-700/50">
             <h5 class="text-sky-300/90 font-medium mb-1" data-tooltip="Simulated trades from recorded prices — not your live transaction log. Click a row for the price chart.">
               Simulated trades <span id="testRulesTradeListCount" class="text-slate-500 font-normal"></span>

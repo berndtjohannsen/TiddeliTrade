@@ -5,6 +5,11 @@ import { formatTimeWithTz } from './utils.js';
 import { getRulesForBacktest } from './tradingRules.js';
 import { initBacktestProfiles } from './backtestProfiles.js';
 import { initMainPopoutBridge, wireLogPopoutButtons } from './logPopoutBridge.js';
+import {
+  writeRulesDynamicSlScope,
+  readDynamicSlScope,
+  lockProfitFromTriggerAndTrailGap
+} from './dynamicTpUi.js';
 
 function resolveStopAfterConsecutiveLossesFromEngineControls(engineControls) {
   if (!engineControls) return undefined;
@@ -2097,6 +2102,48 @@ export function initTestRules(socket, state, log, profileOpts) {
     return rowCount;
   }
 
+  /** Extra DSL hints from trade rows when server sent notes only (e.g. one SL-before-arm trade). */
+  function supplementDslHintsFromTrades(tuning, trades) {
+    if (!tuning) tuning = { hints: [], notes: [] };
+    if (!tuning.hints) tuning.hints = [];
+    if (!Array.isArray(trades) || tuning.hints.length > 0) return tuning;
+    var re = /peak ([+-]?[\d.]+) was below DSL trigger ([\d.]+)/i;
+    var byDir = Object.create(null);
+    for (var i = 0; i < trades.length; i++) {
+      var t = trades[i];
+      if (!t || !t.lossInsight || (t.exitReason !== 'sl' && t.exitReason !== 'dsl')) continue;
+      if (t.exitReason === 'dsl') continue;
+      var m = String(t.lossInsight).match(re);
+      if (!m) continue;
+      var peak = parseFloat(m[1]);
+      var trig = parseFloat(m[2]);
+      if (isNaN(peak) || isNaN(trig) || peak <= 0 || trig <= peak) continue;
+      var dir = t.direction === 'SELL' ? 'SELL' : 'BUY';
+      if (!byDir[dir]) byDir[dir] = { count: 0, highPeak: peak, trigger: trig };
+      byDir[dir].count += 1;
+      if (peak > byDir[dir].highPeak) byDir[dir].highPeak = peak;
+    }
+    for (var d in byDir) {
+      if (!Object.prototype.hasOwnProperty.call(byDir, d)) continue;
+      var row = byDir[d];
+      var suggested = Math.round(row.highPeak * 1.02 * 100) / 100;
+      if (suggested >= row.trigger) continue;
+      tuning.hints.push({
+        direction: d,
+        parameter: 'trigger',
+        currentValue: row.trigger,
+        suggestedValue: suggested,
+        tradeCount: row.count,
+        summary:
+          row.count +
+          ' trade(s) hit fixed SL before trailing armed. Lower trigger profit so DSL can engage near peak ' +
+          row.highPeak +
+          '.'
+      });
+    }
+    return tuning;
+  }
+
   function showReport(report, usedTpSl, usedDynamicSl, sampleQuality, scrollIntoView) {
     if (!reportBody || !reportEl) return;
     var r = report;
@@ -2286,6 +2333,83 @@ export function initTestRules(socket, state, log, profileOpts) {
       }
     }
 
+    var dslTuningSection = document.getElementById('testRulesDslTuningSection');
+    var dslTuningList = document.getElementById('testRulesDslTuningList');
+    var dslTuningNotes = document.getElementById('testRulesDslTuningNotes');
+    if (dslTuningSection && dslTuningList) {
+      var tuning = supplementDslHintsFromTrades(
+        r.dslTuning ? JSON.parse(JSON.stringify(r.dslTuning)) : null,
+        r.trades || []
+      );
+      var dslWasUsed = !!(usedDynamicSl || r.dynamicStopLossApplied);
+      if (
+        tuning &&
+        ((tuning.hints && tuning.hints.length > 0) || (tuning.notes && tuning.notes.length > 0))
+      ) {
+        var hintHtml = [];
+        if (Array.isArray(tuning.hints)) {
+          tuning.hints.forEach(function (h) {
+            var paramLabel = h.parameter === 'trailGap' ? 'trail gap' : 'trigger profit';
+            hintHtml.push(
+              '<li class="rounded border border-violet-800/50 bg-slate-900/40 px-2 py-1.5">' +
+                '<div class="text-violet-200/90 font-medium">' +
+                escapeHtml(h.direction) +
+                ' · ' +
+                escapeHtml(paramLabel) +
+                ': ' +
+                escapeHtml(String(h.currentValue)) +
+                ' → ' +
+                escapeHtml(String(h.suggestedValue)) +
+                ' <span class="text-slate-500">(' +
+                (h.tradeCount != null ? h.tradeCount : 0) +
+                ' trade(s))</span></div>' +
+                '<p class="text-slate-400 mt-0.5">' +
+                escapeHtml(h.summary) +
+                '</p>' +
+                '<button type="button" class="mt-1 px-2 py-0.5 rounded bg-violet-900/60 border border-violet-700/60 text-violet-100 text-[10px] hover:bg-violet-800/80" ' +
+                'data-dsl-apply="1" data-direction="' +
+                escapeHtml(h.direction) +
+                '" data-param="' +
+                escapeHtml(h.parameter) +
+                '" data-value="' +
+                escapeHtml(String(h.suggestedValue)) +
+                '">Try on Trade</button></li>'
+            );
+          });
+        }
+        var noteLines = Array.isArray(tuning.notes) ? tuning.notes : [];
+        if (hintHtml.length === 0 && noteLines.length > 0) {
+          noteLines.forEach(function (n) {
+            hintHtml.push('<li class="text-slate-400 text-[11px] py-0.5">' + escapeHtml(n) + '</li>');
+          });
+        }
+        dslTuningList.innerHTML = hintHtml.join('');
+        if (dslTuningNotes) {
+          dslTuningNotes.innerHTML =
+            hintHtml.length > 0 && noteLines.length > 0
+              ? noteLines
+                  .map(function (n) {
+                    return '<span class="block">' + escapeHtml(n) + '</span>';
+                  })
+                  .join('')
+              : '';
+        }
+        dslTuningSection.classList.remove('hidden');
+      } else if (dslWasUsed) {
+        dslTuningList.innerHTML =
+          '<li class="text-slate-500 text-[11px]">No strong DSL pattern in this run. Check losing trades below (e.g. SL before trailing armed).</li>';
+        if (dslTuningNotes) {
+          dslTuningNotes.innerHTML =
+            '<span class="block">Re-run Analyse after restarting the server if this section stays empty on new runs (needs 0.2.92+).</span>';
+        }
+        dslTuningSection.classList.remove('hidden');
+      } else {
+        dslTuningList.innerHTML = '';
+        if (dslTuningNotes) dslTuningNotes.innerHTML = '';
+        dslTuningSection.classList.add('hidden');
+      }
+    }
+
     var blockerSection = document.getElementById('testRulesBlockerSection');
     var blockerList = document.getElementById('testRulesBlockerList');
     if (blockerSection && blockerList) {
@@ -2305,7 +2429,10 @@ export function initTestRules(socket, state, log, profileOpts) {
     if (scrollIntoView) {
       setTimeout(function () {
         reportEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        if (tradeListSection && !tradeListSection.classList.contains('hidden')) {
+        var dslSec = document.getElementById('testRulesDslTuningSection');
+        if (dslSec && !dslSec.classList.contains('hidden')) {
+          dslSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else if (tradeListSection && !tradeListSection.classList.contains('hidden')) {
           tradeListSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       }, 100);
@@ -2319,7 +2446,42 @@ export function initTestRules(socket, state, log, profileOpts) {
     lastAnalysedDays = [];
     var tradeListSection = document.getElementById('testRulesTradeListSection');
     if (tradeListSection) tradeListSection.classList.add('hidden');
+    var dslTuningSectionErr = document.getElementById('testRulesDslTuningSection');
+    if (dslTuningSectionErr) dslTuningSectionErr.classList.add('hidden');
     reportEl.classList.remove('hidden');
+  }
+
+  /** Copy a DSL tuning hint into Trade rule BUY/SELL fields (user should re-run Analyse). */
+  function applyDslTuningToTrade(direction, param, valueStr) {
+    if (!direction || !param || valueStr == null || valueStr === '') return;
+    var scope = direction === 'SELL' ? 'sell' : 'buy';
+    var cur = readDynamicSlScope(scope);
+    var enabled = !!cur.enabled;
+    if (param === 'trigger') {
+      var gap = cur.trailGap != null && String(cur.trailGap).trim() !== '' ? String(cur.trailGap).trim() : '1';
+      var lockFromTrig = lockProfitFromTriggerAndTrailGap(String(valueStr), gap);
+      writeRulesDynamicSlScope(scope, true, String(valueStr), lockFromTrig);
+    } else if (param === 'trailGap') {
+      var trig =
+        cur.trigger != null && String(cur.trigger).trim() !== '' ? String(cur.trigger).trim() : String(valueStr);
+      var lockFromGap = lockProfitFromTriggerAndTrailGap(trig, String(valueStr));
+      writeRulesDynamicSlScope(scope, true, trig, lockFromGap);
+    } else {
+      return;
+    }
+    if (typeof window !== 'undefined' && window.dispatchEvent) {
+      window.dispatchEvent(new CustomEvent('tiddeli:profile-settings-changed'));
+    }
+    var appliedMsg =
+      'DSL hint applied on Trade (' +
+      direction +
+      ' ' +
+      (param === 'trailGap' ? 'trail gap' : 'trigger') +
+      ' = ' +
+      valueStr +
+      '). Re-run Analyse on the profile to compare.';
+    appendLog(appliedMsg);
+    if (typeof log === 'function') log(appliedMsg);
   }
 
   function formatAnalyseProgressPl(data) {
@@ -3488,6 +3650,19 @@ export function initTestRules(socket, state, log, profileOpts) {
   socket.on('recording_schedule_status', updateRecordingScheduleStatus);
 
   syncBacktestRunButtons();
+
+  var testRulesReportRoot = document.getElementById('testRulesReport');
+  if (testRulesReportRoot) {
+    testRulesReportRoot.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.getAttribute || t.getAttribute('data-dsl-apply') !== '1') return;
+      applyDslTuningToTrade(
+        t.getAttribute('data-direction'),
+        t.getAttribute('data-param'),
+        t.getAttribute('data-value')
+      );
+    });
+  }
 
   [scheduleEnabledEl, scheduleModeFixedEl, scheduleModeTradeHoursEl, scheduleStartEl, scheduleStopEl, scheduleRepeatEl, scheduleWeekdaysEl, scheduleStopStreamEl].forEach(function (el) {
     if (!el) return;

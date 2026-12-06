@@ -688,6 +688,151 @@ function getDynamicSlSettings(
   return direction === 'BUY' ? config.dynamicStopLossBuy ?? null : config.dynamicStopLossSell ?? null;
 }
 
+function roundDealAmount(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function median(nums: number[]): number {
+  if (nums.length === 0) return 0;
+  const s = nums.slice().sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 === 0 ? (s[mid - 1]! + s[mid]!) / 2 : s[mid]!;
+}
+
+/** Peak unrealized (deal currency) from trade metrics or loss-insight text. */
+function peakUnrealizedFromTrade(trade: BacktestTrade): number | null {
+  const peak = trade.peakUnrealizedDeal;
+  if (peak != null && peak > 0) return peak;
+  if (!trade.lossInsight) return null;
+  const m = trade.lossInsight.match(/peak\s+\+?([\d.]+)\s+was below DSL trigger/i);
+  if (!m) return null;
+  const n = parseFloat(m[1]!);
+  return !isNaN(n) && n > 0 ? n : null;
+}
+
+function trailingDidArm(trade: BacktestTrade): boolean {
+  return trade.dslTriggerReached === true;
+}
+
+/** Heuristic DSL tuning ideas from simulated trade paths (not a guarantee of better live P/L). */
+export function buildDslTuningReport(
+  config: BacktestConfig,
+  trades: BacktestTrade[]
+): DslTuningReport | undefined {
+  const hints: DslTuningHint[] = [];
+  const notes: string[] = [];
+  const directions: Array<{ dir: 'BUY' | 'SELL'; settings: DynamicStopLossSettings | null }> = [
+    { dir: 'BUY', settings: config.dynamicStopLossBuy ?? null },
+    { dir: 'SELL', settings: config.dynamicStopLossSell ?? null },
+  ];
+  let anyDsl = false;
+  for (const { dir, settings } of directions) {
+    if (!settings?.enabled) continue;
+    anyDsl = true;
+    const trigger = settings.triggerProfit;
+    const trailGap = Math.max(0, settings.triggerProfit - settings.lockProfit);
+    const dirTrades = trades.filter((t) => t.direction === dir);
+    if (dirTrades.length === 0) {
+      continue;
+    }
+    if (dirTrades.length < 3) {
+      notes.push(`${dir}: Only ${dirTrades.length} trade(s) in this run — DSL hints are weak; try more days.`);
+      continue;
+    }
+
+    const preArmSl = dirTrades.filter((t) => {
+      if (t.exitReason !== 'sl' || trailingDidArm(t)) return false;
+      const peak = peakUnrealizedFromTrade(t);
+      return peak != null && peak > 0.01;
+    });
+    if (preArmSl.length >= 1) {
+      const peaks = preArmSl
+        .map((t) => peakUnrealizedFromTrade(t) ?? 0)
+        .filter((p) => p > 0)
+        .sort((a, b) => a - b);
+      const highPeak = peaks[peaks.length - 1] ?? 0;
+      const suggestedTrigger = roundDealAmount(Math.min(trigger - 0.01, Math.max(0.01, highPeak * 1.02)));
+      const minDelta = preArmSl.length >= 2 ? 0.04 : 0.01;
+      if (suggestedTrigger < trigger - minDelta) {
+        hints.push({
+          direction: dir,
+          parameter: 'trigger',
+          currentValue: roundDealAmount(trigger),
+          suggestedValue: suggestedTrigger,
+          tradeCount: preArmSl.length,
+          summary:
+            `${preArmSl.length} trade(s) hit fixed SL before trailing armed (peak below trigger ${roundDealAmount(trigger)}). `
+            + `Try a lower trigger so DSL can engage earlier.`,
+        });
+      }
+    }
+
+    const dslExits = dirTrades.filter(
+      (t) => t.exitReason === 'dsl' && t.peakUnrealizedDeal != null && t.profitLossDeal != null
+    );
+    if (dslExits.length >= 3 && trailGap > 0) {
+      const givebacks = dslExits.map(
+        (t) => (t.peakUnrealizedDeal ?? 0) - (t.profitLossDeal ?? 0)
+      );
+      const medGiveback = median(givebacks);
+      if (medGiveback > trailGap * 1.35) {
+        const suggestedGap = roundDealAmount(Math.max(0.01, medGiveback * 0.85));
+        if (suggestedGap < trailGap - 0.03) {
+          hints.push({
+            direction: dir,
+            parameter: 'trailGap',
+            currentValue: roundDealAmount(trailGap),
+            suggestedValue: suggestedGap,
+            tradeCount: dslExits.length,
+            summary:
+              `${dslExits.length} dynamic SL exit(s): median give-back from peak (${roundDealAmount(medGiveback)}) `
+              + `is wider than trail gap ${roundDealAmount(trailGap)}. `
+              + `A smaller gap locks profit closer to peaks.`,
+          });
+        }
+      } else if (medGiveback < trailGap * 0.45) {
+        const suggestedGap = roundDealAmount(Math.max(0.01, medGiveback * 1.15));
+        if (suggestedGap > trailGap + 0.03) {
+          hints.push({
+            direction: dir,
+            parameter: 'trailGap',
+            currentValue: roundDealAmount(trailGap),
+            suggestedValue: suggestedGap,
+            tradeCount: dslExits.length,
+            summary:
+              `${dslExits.length} dynamic SL exit(s) stayed close to peak (median give-back ${roundDealAmount(medGiveback)}). `
+              + `A wider trail gap may reduce premature trail exits.`,
+          });
+        }
+      }
+    }
+
+    const armedLoss = dirTrades.filter(
+      (t) => t.profitLoss < 0 && trailingDidArm(t) && peakUnrealizedFromTrade(t) != null
+    );
+    const neverArmedPositive = dirTrades.filter((t) => {
+      if (trailingDidArm(t)) return false;
+      const peak = peakUnrealizedFromTrade(t);
+      return peak != null && peak >= trigger * 0.85 && peak < trigger;
+    });
+    if (neverArmedPositive.length >= 2 && preArmSl.length === 0) {
+      notes.push(
+        `${dir}: ${neverArmedPositive.length} trade(s) peaked within ~15% of trigger ${roundDealAmount(trigger)} but trailing never armed.`
+      );
+    }
+    if (armedLoss.length > 0 && dslExits.length === 0 && preArmSl.length === 0) {
+      notes.push(`${dir}: Trailing armed on ${armedLoss.length} losing trade(s) — review trigger vs fixed SL interaction.`);
+    }
+  }
+  if (!anyDsl) return undefined;
+  if (hints.length === 0 && notes.length === 0) {
+    notes.push('No strong DSL parameter pattern in this run — check simulated trades for SL-before-arm lines.');
+  }
+  const uniqueNotes = Array.from(new Set(notes));
+  uniqueNotes.push('Indicative only — change Trade DSL, then re-run Analyse to compare.');
+  return { hints, notes: uniqueNotes };
+}
+
 export function buildDynamicSlReportMeta(config: BacktestConfig): {
   dynamicStopLossApplied: boolean;
   dynamicStopLossNote?: string;
@@ -751,6 +896,30 @@ export interface BacktestTrade {
   entryRules?: BacktestTradeRuleLine[];
   /** Per-trade SL/DSL path note (losing trades only; simulated recording). */
   lossInsight?: string;
+  /** Peak unrealized P/L in deal currency while the position was open. */
+  peakUnrealizedDeal?: number;
+  /** Whether simulated DSL reached its trigger during this trade. */
+  dslTriggerReached?: boolean;
+  /** DSL trigger / trail gap in deal currency (snapshot at close). */
+  dslTriggerProfit?: number;
+  dslTrailGap?: number;
+  /** Realized P/L in deal currency at exit. */
+  profitLossDeal?: number;
+}
+
+/** Suggested DSL tweak from a completed backtest (indicative — re-run to verify). */
+export interface DslTuningHint {
+  direction: 'BUY' | 'SELL';
+  parameter: 'trigger' | 'trailGap';
+  currentValue: number;
+  suggestedValue: number;
+  summary: string;
+  tradeCount: number;
+}
+
+export interface DslTuningReport {
+  hints: DslTuningHint[];
+  notes: string[];
 }
 
 /** Excursion while a position was open (deal currency for peaks; used for loss insight). */
@@ -933,6 +1102,8 @@ export interface BacktestReport {
   consecutiveLossHaltDays?: number;
   /** Warnings when in-market probe windows are empty or sparse (end-of-run snapshot). */
   probeCoverageWarnings?: string[];
+  /** Indicative DSL parameter suggestions from trade excursions (this run only). */
+  dslTuning?: DslTuningReport;
 }
 
 /** One row in the missed-open report (legacy rules or a BUY/SELL rule set). */
@@ -1591,9 +1762,22 @@ export function runBacktest(
     pausedUntilTs = trade.exitTs + seconds * 1000;
   }
 
+  const dealDenom =
+    (parseFloat(config.dealSize || '1') || 1) *
+    (config.contractSize != null && config.contractSize > 0 ? config.contractSize : 1);
+
   function recordTrade(trade: BacktestTrade, excursion?: TradeExcursionSnapshot): void {
-    if (trade.profitLoss < 0 && excursion) {
-      trade.lossInsight = buildLossRiskInsight(trade, excursion);
+    trade.profitLossDeal = trade.profitLoss * dealDenom;
+    if (excursion) {
+      trade.peakUnrealizedDeal = excursion.maxUnrealizedDeal;
+      trade.dslTriggerReached = excursion.dslTriggerReached;
+      if (excursion.dslTriggerProfit != null) trade.dslTriggerProfit = excursion.dslTriggerProfit;
+      if (excursion.dslTriggerProfit != null && excursion.dslLockProfit != null) {
+        trade.dslTrailGap = excursion.dslTriggerProfit - excursion.dslLockProfit;
+      }
+      if (trade.profitLoss < 0) {
+        trade.lossInsight = buildLossRiskInsight(trade, excursion);
+      }
     }
     trades.push(trade);
     onTradeClosed(trade);
@@ -1799,7 +1983,7 @@ export function runBacktest(
           profitLoss: pnl,
           exitReason: 'tp',
           entryRules: er,
-        });
+        }, excursionSnapshotFromPosition(openPosition));
         openPosition = null;
         closedByTpSl = true;
       } else if (tpLevel != null && openPosition.direction === 'SELL' && exitOffer <= tpLevel) {
@@ -1813,7 +1997,7 @@ export function runBacktest(
           profitLoss: pnl,
           exitReason: 'tp',
           entryRules: er,
-        });
+        }, excursionSnapshotFromPosition(openPosition));
         openPosition = null;
         closedByTpSl = true;
       } else if (slLevel != null && openPosition.direction === 'BUY' && exitBid <= slLevel) {
@@ -2011,6 +2195,7 @@ export function runBacktest(
   }
   ruleBlockerCounts.sort((a, b) => b.missedOpenEpisodeCount - a.missedOpenEpisodeCount);
   const dslMeta = buildDynamicSlReportMeta(config);
+  const dslTuning = buildDslTuningReport(config, trades);
 
   const report: BacktestReport = {
     trades,
@@ -2030,6 +2215,7 @@ export function runBacktest(
     ruleBlockerCounts: ruleBlockerCounts.length > 0 ? ruleBlockerCounts : undefined,
     consecutiveLossHaltDays,
     ...dslMeta,
+    dslTuning,
   };
   const lastTs = samples.length > 0 ? samples[samples.length - 1].ts : 0;
   const withCoverage = attachProbeCoverageWarnings(

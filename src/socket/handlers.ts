@@ -78,6 +78,7 @@ import {
   type RuleBlockerCountRow,
   type RuleSetConfig,
   buildDynamicSlReportMeta,
+  buildDslTuningReport,
   buildAnalysedDaySummariesFromTrades,
   computeDailyStats,
   dayKeyFromTimestamp,
@@ -2880,8 +2881,10 @@ export function registerSocketHandlers(io: Server): void {
         const usedDynamicSl = !!(config.dynamicStopLossBuy || config.dynamicStopLossSell);
         const dslMeta = buildDynamicSlReportMeta(config);
         const trades = report.trades ?? [];
+        const dslTuning =
+          report.dslTuning ?? (dslMeta.dynamicStopLossApplied ? buildDslTuningReport(config, trades) : undefined);
         const analysedDays = report.analysedDays;
-        const reportOut: BacktestReport = { ...report, ...dslMeta, trades };
+        const reportOut: BacktestReport = { ...report, ...dslMeta, dslTuning, trades };
         socket.emit('analyse_recording_report', {
           report: reportOut,
           trades,

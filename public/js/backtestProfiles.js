@@ -303,7 +303,12 @@ function cloneTradesForSave(trades, maxTrades) {
       exitPrice: t.exitPrice,
       profitLoss: t.profitLoss,
       exitReason: t.exitReason,
-      lossInsight: t.lossInsight
+      lossInsight: t.lossInsight,
+      peakUnrealizedDeal: t.peakUnrealizedDeal,
+      dslTriggerReached: t.dslTriggerReached,
+      dslTriggerProfit: t.dslTriggerProfit,
+      dslTrailGap: t.dslTrailGap,
+      profitLossDeal: t.profitLossDeal
     };
     if (Array.isArray(t.entryRules)) {
       copy.entryRules = t.entryRules.map(function (r) {
@@ -344,6 +349,14 @@ function cloneReportForSave(report) {
       : undefined,
     dynamicStopLossApplied: report.dynamicStopLossApplied,
     dynamicStopLossNote: report.dynamicStopLossNote,
+    dslTuning: report.dslTuning
+      ? {
+          hints: Array.isArray(report.dslTuning.hints)
+            ? report.dslTuning.hints.map(function (h) { return Object.assign({}, h); })
+            : [],
+          notes: Array.isArray(report.dslTuning.notes) ? report.dslTuning.notes.slice() : []
+        }
+      : undefined,
     analysedDays: Array.isArray(report.analysedDays)
       ? report.analysedDays.map(function (d) { return Object.assign({}, d); })
       : undefined,
