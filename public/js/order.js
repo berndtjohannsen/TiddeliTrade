@@ -6,6 +6,7 @@ import { formatMoney, formatTimeWithTz } from './utils.js';
 import {
   applyDynamicTpFromConfig,
   isDynamicTpEnabled,
+  getDynamicSlScopeConfigIssue,
   manualDynamicTpConfigPayload,
   syncDynamicTpUi,
   updateDynamicTpStatusDisplay
@@ -434,7 +435,14 @@ export function initOrder(socket, state, log) {
         closeAt: closeAt,
         stopAt: stopAt
       };
-      if (isDynamicTpEnabled('manual')) delete params.takeProfit;
+      if (isDynamicTpEnabled('manual')) {
+        var dslIssue = getDynamicSlScopeConfigIssue('manual');
+        if (dslIssue) {
+          showOrderMessage(dslIssue);
+          return;
+        }
+        delete params.takeProfit;
+      }
       showOrderConfirmModal(params);
     });
   }

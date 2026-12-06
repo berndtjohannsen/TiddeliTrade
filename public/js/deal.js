@@ -7,6 +7,7 @@ import {
   applyDynamicTpUiState,
   isDynamicTpEnabled,
   isDynamicTpEnabledForDirection,
+  getDynamicSlScopeConfigIssue,
   manualDynamicTpConfigPayload,
   syncDynamicTpUi,
   updateDynamicTpStatusDisplay
@@ -577,7 +578,20 @@ export function initDeal(socket, state, log) {
     var dslOn = overrides && overrides.fromRules
       ? isDynamicTpEnabledForDirection(direction)
       : isDynamicTpEnabled('manual');
-    if (dslOn) delete params.takeProfit;
+    if (dslOn) {
+      var dslScope =
+        overrides && overrides.fromRules
+          ? direction === 'SELL'
+            ? 'sell'
+            : 'buy'
+          : 'manual';
+      var dslIssue = getDynamicSlScopeConfigIssue(dslScope);
+      if (dslIssue) {
+        showDealMessage(dslIssue);
+        return { ok: false, reason: dslIssue };
+      }
+      delete params.takeProfit;
+    }
     if (!params.takeProfit) delete params.takeProfit;
     if (!params.stopLoss) delete params.stopLoss;
     if (!params.closeAt) delete params.closeAt;

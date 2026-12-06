@@ -95,6 +95,7 @@ import {
   registerDynamicStopLoss,
   resolveDynamicStopLossSettings,
   resolveDynamicStopLossForBacktest,
+  formatIncompleteDynamicSlOverrideError,
   type DynamicStopLossOverride,
   shouldOmitTakeProfitForDeal,
   syncDynamicStopLossWithPositions,
@@ -2807,6 +2808,17 @@ export function registerSocketHandlers(io: Server): void {
         simulateIgAmendThrottle: params.simulateIgAmendThrottle !== false,
         matchLiveDealCooldown: params.matchLiveDealCooldown !== false,
       };
+
+      const dslConfigErr = [
+        formatIncompleteDynamicSlOverrideError('BUY', params.dynamicSlBuy, config.dynamicStopLossBuy ?? null),
+        formatIncompleteDynamicSlOverrideError('SELL', params.dynamicSlSell, config.dynamicStopLossSell ?? null),
+      ]
+        .filter(Boolean)
+        .join(' ');
+      if (dslConfigErr) {
+        socket.emit('analyse_recording_report', { error: dslConfigErr });
+        return;
+      }
 
       if (currentSession) {
         config.accountCurrency = (currentSession.currencyIsoCode || '').trim() || undefined;

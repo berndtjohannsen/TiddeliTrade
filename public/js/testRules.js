@@ -8,7 +8,8 @@ import { initMainPopoutBridge, wireLogPopoutButtons } from './logPopoutBridge.js
 import {
   writeRulesDynamicSlScope,
   readDynamicSlScope,
-  lockProfitFromTriggerAndTrailGap
+  lockProfitFromTriggerAndTrailGap,
+  getRulesDynamicSlConfigError
 } from './dynamicTpUi.js';
 
 function resolveStopAfterConsecutiveLossesFromEngineControls(engineControls) {
@@ -1582,6 +1583,11 @@ export function initTestRules(socket, state, log, profileOpts) {
       '<div><span class="text-slate-500">P/L</span> <span class="' + pnlClass + '">' + pnlStr + '</span>' +
       ' &nbsp;|&nbsp; <span class="text-slate-500">Duration</span> ' + dur +
       ' &nbsp;|&nbsp; <span class="text-slate-500">Close</span> ' + exitReasonLabel(trade.exitReason) + '</div>' +
+      (formatTradePeakText(trade, lastTradeUsePounds, lastTradePlMult)
+        ? '<div><span class="text-slate-500">Max open profit</span> ' +
+          escapeHtml(formatTradePeakText(trade, lastTradeUsePounds, lastTradePlMult)) +
+          '</div>'
+        : '') +
       (trade.lossInsight && (trade.profitLoss || 0) < 0
         ? '<div class="mt-1 text-[11px] text-slate-500 leading-snug"><span class="text-slate-600">Risk note (this recording):</span> ' +
           escapeHtml(trade.lossInsight) +
@@ -1889,6 +1895,35 @@ export function initTestRules(socket, state, log, profileOpts) {
     return h.day + ' · ' + formatReportPnlValue(h.totalGainLoss, usePounds, mult);
   }
 
+  /** Best unrealized P/L while open — same units as simulated trade P/L rows. */
+  function formatTradePeakText(t, usePounds, mult) {
+    var peakDeal = t.peakUnrealizedDeal;
+    if (peakDeal == null || isNaN(peakDeal)) return '';
+    var unit = usePounds ? ' $' : ' pts';
+    var display;
+    if (usePounds) {
+      display = (peakDeal >= 0 ? '+' : '') + peakDeal.toFixed(2);
+    } else {
+      var pl = t.profitLoss || 0;
+      var plDeal = t.profitLossDeal;
+      var denom = pl !== 0 && plDeal != null ? plDeal / pl : mult;
+      if (!denom || isNaN(denom)) denom = mult || 1;
+      var peakPts = peakDeal / denom;
+      display = (peakPts >= 0 ? '+' : '') + peakPts.toFixed(2);
+    }
+    return 'peak ' + display + unit;
+  }
+
+  function formatTradePeakInline(t, usePounds, mult) {
+    var text = formatTradePeakText(t, usePounds, mult);
+    if (!text) return '';
+    return (
+      ' <span class="text-cyan-500/80" title="Best unrealized P/L while this simulated position was open">' +
+      text +
+      '</span>'
+    );
+  }
+
   function renderTradeRowHtml(t, idx, dayPrefix) {
     var usePounds = lastTradeUsePounds;
     var mult = lastTradePlMult;
@@ -1901,6 +1936,7 @@ export function initTestRules(socket, state, log, profileOpts) {
     var er = t.exitReason || '';
     var tag = er === 'tp' ? 'TP' : er === 'sl' ? 'SL' : er === 'dsl' ? 'DynSL' : er === 'rules' ? 'Rules' : er === 'forcedClose' ? 'Forced' : er === 'endOfPeriod' ? 'EOD' : '';
     var tagHtml = tag ? ' <span class="text-slate-500" title="Close reason">' + tag + '</span>' : '';
+    var peakHtml = formatTradePeakInline(t, usePounds, mult);
     var dayStr = dayPrefix ? '<span class="text-slate-500">' + escapeHtml(dayPrefix) + '</span> ' : '';
     var insightHtml = '';
     if (t.lossInsight && (t.profitLoss || 0) < 0) {
@@ -1927,6 +1963,7 @@ export function initTestRules(socket, state, log, profileOpts) {
       unit +
       '</span>' +
       tagHtml +
+      peakHtml +
       '</div>' +
       insightHtml +
       '</li>'
@@ -3502,6 +3539,12 @@ export function initTestRules(socket, state, log, profileOpts) {
       if (!hasRules) {
         appendLog('Add at least one rule (BUY or SELL)');
         showError('Add at least one rule (BUY or SELL)');
+        return;
+      }
+      var dslConfigErr = getRulesDynamicSlConfigError();
+      if (dslConfigErr) {
+        appendLog(dslConfigErr);
+        showError(dslConfigErr);
         return;
       }
       var firstSet = cfg.ruleSets && cfg.ruleSets[0];

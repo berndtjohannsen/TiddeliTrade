@@ -14,7 +14,8 @@ import {
   rulesSellDynamicTpConfigPayload,
   syncDynamicTpUi,
   updateDynamicTpStatusDisplay,
-  writeRulesDynamicSlScope
+  writeRulesDynamicSlScope,
+  getRulesDynamicSlConfigError
 } from './dynamicTpUi.js';
 import { PROBE_LOW_COVERAGE_PCT, serverProbeCoverageReady } from './probeSamples.js';
 
@@ -3110,6 +3111,13 @@ export function initTradingRules(
     lossStreakDayKey = localDateKey(new Date());
   }
 
+  function assertRulesDynamicSlConfigOk() {
+    var err = getRulesDynamicSlConfigError();
+    if (!err) return true;
+    showRulesProfileGateModal(err);
+    return false;
+  }
+
   function startRulesEngine(opts) {
     var options = opts || {};
     if (!rulesEngineRunning) {
@@ -3118,6 +3126,7 @@ export function initTradingRules(
         showRulesProfileGateModal(gate.message);
         return;
       }
+      if (!assertRulesDynamicSlConfigOk()) return;
     }
     clearPauseOnLossState();
     clearConsecutiveLossCount();

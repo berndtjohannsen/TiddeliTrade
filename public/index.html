@@ -800,6 +800,7 @@
                 <input type="text" id="tradingRulesDynamicTpTrailGap" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
                 <span class="text-slate-500 col-span-2 text-[10px] leading-snug" data-tooltip="Values in deal currency (same as TP/SL value mode). IG may reject stops too close to market; previous stop is kept.">Profit in deal currency. TP disabled while on.</span>
               </div>
+              <p id="tradingRulesDynamicTpConfigWarn" class="hidden text-[10px] text-amber-400 leading-snug"></p>
               <p id="tradingRulesDynamicTpStatus" class="text-[10px] text-slate-500 font-mono hidden"></p>
             </div>
           </div>
@@ -870,6 +871,7 @@
                 <input type="text" id="tradingRulesSellDynamicTpTrailGap" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-red-500 outline-none">
                 <span class="text-slate-500 col-span-2 text-[10px] leading-snug" data-tooltip="Values in deal currency (same as TP/SL value mode). IG may reject stops too close to market; previous stop is kept.">Profit in deal currency. TP disabled while on.</span>
               </div>
+              <p id="tradingRulesSellDynamicTpConfigWarn" class="hidden text-[10px] text-amber-400 leading-snug"></p>
               <p id="tradingRulesSellDynamicTpStatus" class="text-[10px] text-slate-500 font-mono hidden"></p>
             </div>
           </div>
@@ -944,6 +946,7 @@
                 <input type="text" id="dealDynamicStopLossTrailGap" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
                 <span class="text-slate-500 col-span-2 text-[10px] leading-snug" data-tooltip="Values in deal currency (same as TP/SL value mode). IG may reject stops too close to market; previous stop is kept.">Profit in deal currency. TP disabled while on.</span>
               </div>
+              <p id="dealDynamicStopLossConfigWarn" class="hidden text-[10px] text-amber-400 leading-snug"></p>
               <p id="dealDynamicStopLossStatus" class="text-[10px] text-slate-500 font-mono hidden"></p>
             </div>
           </div>
@@ -1004,6 +1007,7 @@
                 <input type="text" id="orderDynamicStopLossTrailGap" placeholder="e.g. 1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none">
                 <span class="text-slate-500 col-span-2 text-[10px] leading-snug" data-tooltip="Values in deal currency. Trailing starts when the order fills and becomes a position.">Profit in deal currency. TP disabled while on.</span>
               </div>
+              <p id="orderDynamicStopLossConfigWarn" class="hidden text-[10px] text-amber-400 leading-snug"></p>
               <p id="orderDynamicStopLossStatus" class="text-[10px] text-slate-500 font-mono hidden"></p>
             </div>
           </div>
@@ -1154,7 +1158,7 @@
             <h5 class="text-sky-300/90 font-medium mb-1" data-tooltip="Simulated trades from recorded prices — not your live transaction log. Click a row for the price chart.">
               Simulated trades <span id="testRulesTradeListCount" class="text-slate-500 font-normal"></span>
             </h5>
-            <p id="testRulesTradeListHint" class="text-[10px] text-sky-400/90 mb-1 hidden">Click a trade for entry/exit chart, or a no-trade day for that day&apos;s price chart.</p>
+            <p id="testRulesTradeListHint" class="text-[10px] text-sky-400/90 mb-1 hidden">Click a trade for entry/exit chart, or a no-trade day for that day&apos;s price chart. <span class="text-slate-500">Peak = best unrealized P/L while open.</span></p>
             <ul id="testRulesTradeList" class="text-slate-300 space-y-0.5 font-mono text-[11px] max-h-72 overflow-y-auto min-h-[2.5rem] rounded bg-slate-900/50 border border-slate-700/80 p-1"></ul>
           </div>
           <div id="testRulesQualitySection" class="hidden mt-2 pt-2 border-t border-slate-700">

@@ -212,6 +212,19 @@ export function resolveDynamicStopLossForBacktest(
   return resolveDynamicStopLossSettings(epic, cfg, scope);
 }
 
+/** Backtest/analyse error when UI sent DSL on but trigger + trail gap did not resolve to settings. */
+export function formatIncompleteDynamicSlOverrideError(
+  side: 'BUY' | 'SELL',
+  override: DynamicStopLossOverride | null | undefined,
+  resolved: DynamicStopLossSettings | null
+): string | null {
+  if (!override || override.enabled !== true || resolved) return null;
+  return (
+    `${side} dynamic stop loss is on but trigger and trail gap are incomplete`
+    + ' — set both on Trade (trail gap required).'
+  );
+}
+
 export function resolveDynamicStopLossSettings(
   epic: string,
   cfg: UserConfig,

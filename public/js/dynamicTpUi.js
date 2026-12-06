@@ -129,6 +129,95 @@ export function readDynamicSlScope(scope) {
   };
 }
 
+var DSL_CONFIG_WARN_ID = {
+  buy: 'tradingRulesDynamicTpConfigWarn',
+  sell: 'tradingRulesSellDynamicTpConfigWarn',
+  manual: 'dealDynamicStopLossConfigWarn',
+  order: 'orderDynamicStopLossConfigWarn'
+};
+
+function dynamicSlConfigLabel(scope) {
+  if (scope === 'sell') return 'SELL';
+  if (scope === 'manual') return 'Manual deal';
+  if (scope === 'order') return 'Order';
+  return 'BUY';
+}
+
+/** Human-readable issue when DSL is enabled but trigger/trail gap are incomplete. */
+export function getDynamicSlScopeConfigIssue(scope) {
+  var v = readDynamicSlScope(scope);
+  if (!v.enabled) return null;
+  var label = dynamicSlConfigLabel(scope);
+  var t = parsePositiveNum(v.trigger);
+  var g = parsePositiveNum(v.trailGap);
+  if (t == null) {
+    return label + ' dynamic stop loss: enter trigger profit.';
+  }
+  if (g == null) {
+    return label + ' dynamic stop loss: enter trail gap (required for trailing).';
+  }
+  if (g >= t) {
+    return label + ' dynamic stop loss: trail gap must be less than trigger profit.';
+  }
+  if (!v.lock) {
+    return label + ' dynamic stop loss: fix trigger and trail gap.';
+  }
+  return null;
+}
+
+/** BUY + SELL rules DSL issues (for backtest / engine start). */
+export function getRulesDynamicSlConfigIssues() {
+  var issues = [];
+  var buyMsg = getDynamicSlScopeConfigIssue('buy');
+  var sellMsg = getDynamicSlScopeConfigIssue('sell');
+  if (buyMsg) issues.push(buyMsg);
+  if (sellMsg) issues.push(sellMsg);
+  return issues;
+}
+
+export function getRulesDynamicSlConfigError() {
+  var issues = getRulesDynamicSlConfigIssues();
+  return issues.length > 0 ? issues.join(' ') : null;
+}
+
+function updateDynamicSlConfigWarning(scope) {
+  var warnId = DSL_CONFIG_WARN_ID[scope];
+  if (!warnId) return;
+  var el = document.getElementById(warnId);
+  if (!el) return;
+  var issue = getDynamicSlScopeConfigIssue(scope);
+  var ui = scopeUi(scope);
+  var gapEl = document.getElementById(ui.gap);
+  var trigEl = document.getElementById(ui.trig);
+  if (issue) {
+    el.textContent = issue;
+    el.classList.remove('hidden');
+    var v = readDynamicSlScope(scope);
+    var t = parsePositiveNum(v.trigger);
+    var g = parsePositiveNum(v.trailGap);
+    if (trigEl) {
+      if (t == null) trigEl.classList.add('border-amber-500/80');
+      else trigEl.classList.remove('border-amber-500/80');
+    }
+    if (gapEl) {
+      if (g == null || (t != null && g >= t)) gapEl.classList.add('border-amber-500/80');
+      else gapEl.classList.remove('border-amber-500/80');
+    }
+  } else {
+    el.textContent = '';
+    el.classList.add('hidden');
+    if (gapEl) gapEl.classList.remove('border-amber-500/80');
+    if (trigEl) trigEl.classList.remove('border-amber-500/80');
+  }
+}
+
+function updateAllDynamicSlConfigWarnings() {
+  updateDynamicSlConfigWarning('buy');
+  updateDynamicSlConfigWarning('sell');
+  updateDynamicSlConfigWarning('manual');
+  updateDynamicSlConfigWarning('order');
+}
+
 /** Apply BUY/SELL dynamic SL checkbox + fields without touching manual/order. */
 export function writeRulesDynamicSlScope(scope, enabled, trigger, lock) {
   writeScopeValues(scopeUi(scope === 'sell' ? 'sell' : 'buy'), enabled, trigger, lock);
@@ -169,6 +258,7 @@ export function applyDynamicTpUiState() {
   applyScopeUiState('sell');
   applyScopeUiState('manual');
   applyScopeUiState('order');
+  updateAllDynamicSlConfigWarnings();
 }
 
 /** @param {'deal'|'rules'|'rules-sell'|'order'} source */

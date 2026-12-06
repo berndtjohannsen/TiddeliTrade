@@ -754,6 +754,8 @@ export function buildDslTuningReport(
       const suggestedTrigger = roundDealAmount(Math.min(trigger - 0.01, Math.max(0.01, highPeak * 1.02)));
       const minDelta = preArmSl.length >= 2 ? 0.04 : 0.01;
       if (suggestedTrigger < trigger - minDelta) {
+        const medPeak = median(peaks);
+        const highPeak = peaks[peaks.length - 1] ?? 0;
         hints.push({
           direction: dir,
           parameter: 'trigger',
@@ -762,7 +764,9 @@ export function buildDslTuningReport(
           tradeCount: preArmSl.length,
           summary:
             `${preArmSl.length} trade(s) hit fixed SL before trailing armed (peak below trigger ${roundDealAmount(trigger)}). `
-            + `Try a lower trigger so DSL can engage earlier.`,
+            + `Best unrealized profit on those trades: up to ${fmtDealCurrency(highPeak)}`
+            + (preArmSl.length >= 2 ? `, median ${fmtDealCurrency(medPeak)}` : '')
+            + '. Try a lower trigger so DSL can engage earlier.',
         });
       }
     }
