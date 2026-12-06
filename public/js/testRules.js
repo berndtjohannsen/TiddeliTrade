@@ -2102,6 +2102,61 @@ export function initTestRules(socket, state, log, profileOpts) {
     return rowCount;
   }
 
+  /** One row per backtest day — P/L and trade count so averages can be checked for outliers. */
+  function renderDailyPnlList(r, sampleQuality, listEl, sectionEl) {
+    if (!listEl || !sectionEl) return;
+    var days = resolveAnalysedDaysForReport(r, sampleQuality);
+    if (!days || days.length === 0) {
+      sectionEl.classList.add('hidden');
+      listEl.innerHTML = '';
+      return;
+    }
+    var usePounds = r.totalGainLossPounds != null;
+    var mult =
+      usePounds && r.totalGainLoss != null && r.totalGainLoss !== 0
+        ? r.totalGainLossPounds / r.totalGainLoss
+        : 1;
+    var html = '';
+    for (var i = 0; i < days.length; i++) {
+      var d = days[i];
+      var noSamples = d.status === 'noSamples';
+      var plRaw = d.totalGainLoss || 0;
+      var plClass = noSamples
+        ? 'text-slate-600'
+        : plRaw > 0
+          ? 'text-emerald-400'
+          : plRaw < 0
+            ? 'text-red-400'
+            : 'text-slate-400';
+      var plStr;
+      if (noSamples) {
+        plStr = '— (no samples)';
+      } else if (usePounds && d.totalGainLossPounds != null) {
+        var pv = d.totalGainLossPounds;
+        plStr = (pv >= 0 ? '+' : '') + pv.toFixed(2) + ' $';
+      } else {
+        plStr = formatReportPnlValue(plRaw, usePounds, mult);
+      }
+      var tradePart =
+        d.tradeCount != null
+          ? noSamples
+            ? ''
+            : ' · ' + d.tradeCount + ' trade' + (d.tradeCount === 1 ? '' : 's')
+          : '';
+      html +=
+        '<li class="flex justify-between gap-2 px-0.5 py-px"><span class="text-slate-500 shrink-0">' +
+        escapeHtml(d.day) +
+        '</span><span class="' +
+        plClass +
+        ' text-right">' +
+        escapeHtml(plStr) +
+        escapeHtml(tradePart) +
+        '</span></li>';
+    }
+    listEl.innerHTML = html;
+    sectionEl.classList.remove('hidden');
+  }
+
   /** Extra DSL hints from trade rows when server sent notes only (e.g. one SL-before-arm trade). */
   function supplementDslHintsFromTrades(tuning, trades) {
     if (!tuning) tuning = { hints: [], notes: [] };
@@ -2237,6 +2292,10 @@ export function initTestRules(socket, state, log, profileOpts) {
     reportBody.innerHTML = rows.map(function (row) {
       return '<dt class="text-slate-500">' + row[0] + '</dt><dd class="font-mono">' + row[1] + '</dd>';
     }).join('');
+
+    var dailyPnlSection = document.getElementById('testRulesDailyPnlSection');
+    var dailyPnlList = document.getElementById('testRulesDailyPnlList');
+    renderDailyPnlList(r, sampleQuality, dailyPnlList, dailyPnlSection);
 
     var tradeListSection = document.getElementById('testRulesTradeListSection');
     var tradeListEl = document.getElementById('testRulesTradeList');
@@ -2448,6 +2507,8 @@ export function initTestRules(socket, state, log, profileOpts) {
     if (tradeListSection) tradeListSection.classList.add('hidden');
     var dslTuningSectionErr = document.getElementById('testRulesDslTuningSection');
     if (dslTuningSectionErr) dslTuningSectionErr.classList.add('hidden');
+    var dailyPnlSectionErr = document.getElementById('testRulesDailyPnlSection');
+    if (dailyPnlSectionErr) dailyPnlSectionErr.classList.add('hidden');
     reportEl.classList.remove('hidden');
   }
 
