@@ -10,6 +10,7 @@ import {
   getDynamicSlScopeConfigIssue,
   manualDynamicTpConfigPayload,
   syncDynamicTpUi,
+  onDynamicSlFieldsEdited,
   updateDynamicTpStatusDisplay
 } from './dynamicTpUi.js';
 
@@ -250,6 +251,7 @@ export function initDeal(socket, state, log) {
         saveDealSettings();
       });
       el.addEventListener('input', function () {
+        onDynamicSlFieldsEdited('manual');
         syncDynamicTpUi('deal');
         saveDealSettings();
       });

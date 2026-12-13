@@ -176,6 +176,12 @@
 .app-log-modal-panel {
   width: min(720px, calc(100vw - 2rem));
 }
+.app-transaction-log-panel {
+  position: relative;
+  box-sizing: border-box;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+}
 .app-float-modal-header {
   display: flex;
   align-items: flex-start;

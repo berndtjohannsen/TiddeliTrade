@@ -33,6 +33,12 @@ export const state = {
   dealingScheduleSource: null,
   /** From marketDetails: today/next market close time (ISO string). Used for engine auto-stop. */
   defaultCloseAt: null,
+  /** From marketDetails: IANA zone for this instrument's HH:MM fields (market clock, not PC local). */
+  marketScheduleTimezone: 'Europe/London',
+  marketScheduleTimezoneSource: null,
+  marketScheduleTimezoneReason: null,
+  /** When true, instrument settings keep tradingRulesScheduleTimezone — do not replace from marketDetails. */
+  rulesScheduleTimezoneSavedOnInstrument: false,
   /** From marketDetails: IG client sentiment { longPct, shortPct } or null. */
   clientSentiment: null,
   /** Buy (offer) price at market/day start. From IG API daily open. */
@@ -62,7 +68,7 @@ export const state = {
   rulesDealPendingSinceMs: null,
   /** dealId → true for positions opened by the rules engine (until closed). */
   rulesPlacedDealIds: Object.create(null),
-  /** Rules forced-close HH:MM (local) from Trade tab — used by position panel when per-deal schedule not yet synced. */
+  /** Rules forced-close HH:MM (UK / schedule timezone) from Trade tab — used by position panel when per-deal schedule not yet synced. */
   rulesForcedCloseTime: '',
   /** dealId → { iso: string, source?: string } from server scheduled_closes. */
   scheduledCloseByDealId: Object.create(null),
@@ -71,5 +77,17 @@ export const state = {
   /** Server probe coverage % (rules engine buffer; used in Overview when rules run). */
   serverProbeCoverage: null,
   /** Live chart markers from transaction log (open/close). */
-  liveChartTradeMarkers: []
+  liveChartTradeMarkers: [],
+  /** Server is writing price samples for Research (see recording_status). */
+  recordingActive: false,
+  recordingEpic: '',
+  recordingSessionSamples: null,
+  recordingTotalCount: null,
+  /** From recording_schedule_status — auto schedule, not manual button alone. */
+  recordingSchedule: {
+    enabled: false,
+    inWindow: false,
+    note: null,
+    mode: null
+  }
 };

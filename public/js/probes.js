@@ -173,10 +173,13 @@ export function initProbes(socket, state, log) {
   function chartMarkerFromTransaction(tx) {
     if (!tx) return null;
     var isOpen = tx.type === 'open';
-    var tsRaw = isOpen ? (tx.timestamp || tx.openedAt) : tx.timestamp;
+    var tsRaw = isOpen ? (tx.openedAt || tx.timestamp) : (tx.timestamp || tx.openedAt);
     if (!tsRaw) return null;
     var ts = Date.parse(tsRaw);
     if (isNaN(ts)) return null;
+    // Late "open" log rows can carry a write-time stamp — avoid pushing the axis into the future.
+    var nowMs = Date.now();
+    if (ts > nowMs + 120000) ts = nowMs;
     var price = isOpen ? tx.entry : tx.exit;
     if (price == null || isNaN(Number(price))) return null;
     return {
@@ -275,6 +278,17 @@ export function initProbes(socket, state, log) {
   var chartSeedCache = [];
 
   var chartRepaintScheduled = false;
+  var streamWallClockTimer = null;
+  /** Keep the Now line and probe bands aligned with wall clock between IG ticks. */
+  function startStreamWallClockRepaint() {
+    if (streamWallClockTimer) return;
+    streamWallClockTimer = setInterval(function () {
+      if (document.hidden || !streamCanvas) return;
+      if (!streamChartState.samples || streamChartState.samples.length < 2) return;
+      scheduleChartRepaint();
+    }, 1000);
+  }
+
   /** Repaint after layout (panel shown, reconnect) — avoids 0×0 canvas when Trade was hidden. */
   function scheduleChartRepaint() {
     if (chartRepaintScheduled) return;
@@ -899,6 +913,7 @@ export function initProbes(socket, state, log) {
 
   loadChartMarkersFromTransactions();
   syncOpenMarkersFromPositions(state.currentPositions);
+  startStreamWallClockRepaint();
 
   var onProbeUpdateCallback = null;
   var lastProbeValues = null;

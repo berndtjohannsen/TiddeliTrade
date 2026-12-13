@@ -223,19 +223,27 @@ export function writeRulesDynamicSlScope(scope, enabled, trigger, lock) {
   writeScopeValues(scopeUi(scope === 'sell' ? 'sell' : 'buy'), enabled, trigger, lock);
 }
 
-/** @param {DynamicSlScope|'order'} scope */
-function writeScopeValues(ui, enabled, trigger, lock) {
+/**
+ * @param {DynamicSlScope|'order'} scope
+ * @param {{ preserveTrailGap?: boolean, trailGap?: string }} [opts]
+ * preserveTrailGap: keep gap field while trigger/gap are mid-edit (lock not yet valid).
+ */
+function writeScopeValues(ui, enabled, trigger, lock, opts) {
+  opts = opts || {};
   var ch = document.getElementById(ui.ch);
   var trig = document.getElementById(ui.trig);
   var gapEl = document.getElementById(ui.gap);
   if (ch) ch.checked = enabled;
   if (trig && trigger != null) trig.value = trigger === '' ? '' : String(trigger);
   if (gapEl) {
-    var gap =
-      lock != null && lock !== ''
-        ? trailGapFromTriggerAndLock(trigger, lock)
-        : '';
-    gapEl.value = gap;
+    if (opts.trailGap != null && String(opts.trailGap).trim() !== '') {
+      gapEl.value = String(opts.trailGap).trim();
+    } else if (lock != null && lock !== '' && trigger != null && String(trigger).trim() !== '') {
+      var derived = trailGapFromTriggerAndLock(trigger, lock);
+      gapEl.value = derived;
+    } else if (!opts.preserveTrailGap) {
+      gapEl.value = '';
+    }
   }
 }
 
@@ -261,6 +269,13 @@ export function applyDynamicTpUiState() {
   updateAllDynamicSlConfigWarnings();
 }
 
+/** Warnings only — does not rewrite trigger/trail fields (avoids clearing trail gap while typing). */
+export function onDynamicSlFieldsEdited(scope) {
+  var key =
+    scope === 'sell' ? 'sell' : scope === 'order' ? 'order' : scope === 'manual' ? 'manual' : 'buy';
+  updateDynamicSlConfigWarning(key);
+}
+
 /** @param {'deal'|'rules'|'rules-sell'|'order'} source */
 export function syncDynamicTpUi(source) {
   var fromUi =
@@ -274,12 +289,9 @@ export function syncDynamicTpUi(source) {
   var v = readScopeValues(fromUi);
   var lock = lockProfitFromTriggerAndTrailGap(v.trigger, v.trailGap);
   if (source === 'deal' || source === 'order') {
-    writeScopeValues(MANUAL, v.enabled, v.trigger, lock);
-    writeScopeValues(ORDER, v.enabled, v.trigger, lock);
-  } else if (source === 'rules-sell') {
-    writeScopeValues(RULES_SELL, v.enabled, v.trigger, lock);
-  } else {
-    writeScopeValues(RULES_BUY, v.enabled, v.trigger, lock);
+    var mirrorOpts = { preserveTrailGap: true, trailGap: v.trailGap };
+    writeScopeValues(MANUAL, v.enabled, v.trigger, lock, mirrorOpts);
+    writeScopeValues(ORDER, v.enabled, v.trigger, lock, mirrorOpts);
   }
   applyDynamicTpUiState();
 }

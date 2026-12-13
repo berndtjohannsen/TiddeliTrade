@@ -1,4 +1,4 @@
 /**
  * App version. Update this single value when releasing.
  */
-export const VERSION = '0.2.98';
+export const VERSION = '0.3.1';

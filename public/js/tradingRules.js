@@ -2,7 +2,18 @@
  * Trading rules – [live] [op] [ref] in the row; engine semantics unchanged (left = live, right = reference).
  * UI groups rows by probe horizon (short / medium / long / other); config persists ruleGroups. Paraphrase line = probe-first wording when live is Buy/Sell vs a probe ref.
  */
-import { formatTimeWithTz, formatMoney } from './utils.js';
+import {
+  formatTimeWithTz,
+  formatMoney,
+  RULES_SCHEDULE_TIMEZONE,
+  minutesInTimezone,
+  dateKeyInTimezone,
+  formatHhMmInTimezone,
+  shortTimezoneLabel,
+  marketClockLabel,
+  userLocalTimezone,
+  updateMarketTimeFieldEchoes
+} from './utils.js';
 import { state } from './state.js';
 import {
   applyDynamicTpFromConfig,
@@ -13,11 +24,13 @@ import {
   rulesBuyDynamicTpConfigPayload,
   rulesSellDynamicTpConfigPayload,
   syncDynamicTpUi,
+  onDynamicSlFieldsEdited,
   updateDynamicTpStatusDisplay,
   writeRulesDynamicSlScope,
   getRulesDynamicSlConfigError
 } from './dynamicTpUi.js';
 import { PROBE_LOW_COVERAGE_PCT, serverProbeCoverageReady } from './probeSamples.js';
+import { summarizeOpenPositionsForOverview } from './positions.js';
 
 var RULE_LEFT = [
   { value: 'Buy', label: 'Buy' },
@@ -289,6 +302,105 @@ function normalizeRuleGroupsFromSaved(sideData) {
 var activeBacktestStrategyOverride = null;
 /** When set, Research backtest uses embedded engine controls from a loaded profile. */
 var activeBacktestEngineControlsOverride = null;
+/** Schedule / forced-close timezone (server uses instrument value or market default). */
+var rulesScheduleTimezone = RULES_SCHEDULE_TIMEZONE;
+/** True when instrument has explicit tradingRulesScheduleTimezone in config. */
+var rulesScheduleTimezoneSavedOnInstrument = false;
+
+export function getRulesScheduleTimezone() {
+  return rulesScheduleTimezone || RULES_SCHEDULE_TIMEZONE;
+}
+
+function scheduleDateKey(nowMs) {
+  return dateKeyInTimezone(nowMs, getRulesScheduleTimezone());
+}
+
+function rulesScheduleTzSuffix() {
+  return shortTimezoneLabel(getRulesScheduleTimezone());
+}
+
+function getSelectedEpicLabel() {
+  var sel = document.getElementById('epicSelect');
+  if (!sel) return (state && state.savedEpic) || '';
+  var opt = sel.options[sel.selectedIndex];
+  if (opt && opt.text && String(opt.text).trim()) return String(opt.text).trim();
+  return sel.value || '';
+}
+
+function currentEpicForMarketClock() {
+  var sel = document.getElementById('epicSelect');
+  return (sel && sel.value) || (state && state.savedEpic) || '';
+}
+
+/** Apply marketDetails timezone for the active epic (does not override saved instrument tz). */
+export function applyMarketScheduleTimezoneFromDetails(data) {
+  if (!data) return;
+  var epic = currentEpicForMarketClock();
+  if (data.epic && epic && String(data.epic).toUpperCase() !== String(epic).toUpperCase()) return;
+  if (data.marketScheduleTimezone) state.marketScheduleTimezone = data.marketScheduleTimezone;
+  if (data.marketScheduleTimezoneSource != null) state.marketScheduleTimezoneSource = data.marketScheduleTimezoneSource;
+  if (data.marketScheduleTimezoneReason != null) state.marketScheduleTimezoneReason = data.marketScheduleTimezoneReason;
+  if (!rulesScheduleTimezoneSavedOnInstrument && !state.rulesScheduleTimezoneSavedOnInstrument) {
+    rulesScheduleTimezone = state.marketScheduleTimezone || RULES_SCHEDULE_TIMEZONE;
+  }
+  refreshMarketTimeUi();
+}
+
+var MARKET_TIME_ECHO_FIELDS = [
+  { inputId: 'tradingRulesScheduleStart', echoId: 'tradingRulesScheduleStartLocalEcho' },
+  { inputId: 'tradingRulesScheduleStop', echoId: 'tradingRulesScheduleStopLocalEcho' },
+  { inputId: 'tradingRulesForcedClose', echoId: 'tradingRulesForcedCloseLocalEcho' }
+];
+
+export function refreshMarketTimeUi() {
+  var tz = getRulesScheduleTimezone();
+  var hint = document.getElementById('tradingRulesScheduleTzHint');
+  if (hint) {
+    hint.textContent = shortTimezoneLabel(tz);
+    hint.title = 'Market clock: ' + tz + '. Enter HH:MM in this zone (server + backtest match).';
+  }
+  var schedStart = document.getElementById('tradingRulesScheduleStart');
+  var schedStop = document.getElementById('tradingRulesScheduleStop');
+  var schedTooltipBase = 'In the market clock (' + shortTimezoneLabel(tz) + '), not your PC timezone.';
+  if (schedStart) schedStart.setAttribute('data-tooltip', 'Earliest time to open new deals. ' + schedTooltipBase + ' Blank = no start limit.');
+  if (schedStop) schedStop.setAttribute('data-tooltip', 'Latest time to open new deals. ' + schedTooltipBase + ' Does not close positions.');
+  var fcEl = document.getElementById('tradingRulesForcedClose');
+  if (fcEl) {
+    fcEl.setAttribute(
+      'data-tooltip',
+      'Server closes rules positions at this market-clock time (' + shortTimezoneLabel(tz) + '). Leave blank for overnight holding.'
+    );
+  }
+  var banner = document.getElementById('tradingRulesMarketTimeBannerBody');
+  if (banner) {
+    var epicLabel = getSelectedEpicLabel();
+    var clock = marketClockLabel(tz);
+    var savedNote = rulesScheduleTimezoneSavedOnInstrument || state.rulesScheduleTimezoneSavedOnInstrument
+      ? ' Timezone saved on this instrument.'
+      : '';
+    var reason = state.marketScheduleTimezoneReason ? ' ' + state.marketScheduleTimezoneReason : '';
+    var localTz = userLocalTimezone();
+    var localNote = localTz && localTz !== tz
+      ? ' Your PC uses ' + shortTimezoneLabel(localTz) + ' — local echoes show the conversion.'
+      : '';
+    var line = '';
+    if (epicLabel) line += '<span class="text-slate-200 font-medium">' + epicLabel + '</span> · ';
+    line += clock;
+    if (state.is24_7Market) line += ' · <span class="text-amber-400/90">24/7</span>';
+    line += '. <span class="text-slate-500">Type times in that clock.</span>';
+    line += ' <span class="text-slate-500">(Stop-after-losses still uses your local day.)</span>';
+    line += savedNote + localNote + reason;
+    banner.innerHTML = line;
+  }
+  updateMarketTimeFieldEchoes(MARKET_TIME_ECHO_FIELDS, tz, Date.now());
+  if (typeof window !== 'undefined' && window.dispatchEvent) {
+    window.dispatchEvent(new CustomEvent('tiddeli:market-time-ui'));
+  }
+}
+
+function updateRulesScheduleTimezoneUi() {
+  refreshMarketTimeUi();
+}
 
 export function setActiveBacktestStrategyOverride(strategy) {
   activeBacktestStrategyOverride = strategy || null;
@@ -501,6 +613,11 @@ export function applyEngineControlsSnapshot(controls) {
     maxRunDaysInput.value = controls.maxRunDays != null && controls.maxRunDays > 0 ? String(controls.maxRunDays) : '';
   }
   state.rulesForcedCloseTime = controls.forcedCloseTime || '';
+  if (controls.scheduleTimezone) rulesScheduleTimezone = controls.scheduleTimezone;
+  else if (!rulesScheduleTimezoneSavedOnInstrument) {
+    rulesScheduleTimezone = state.marketScheduleTimezone || RULES_SCHEDULE_TIMEZONE;
+  }
+  refreshMarketTimeUi();
   if (typeof window !== 'undefined' && window.dispatchEvent) {
     window.dispatchEvent(new CustomEvent('tiddeli:rules-schedule-changed'));
   }
@@ -535,9 +652,7 @@ function readEngineControlsFromDom() {
     scheduleRepeatDaily: scheduleRepeat ? scheduleRepeat.checked !== false : true,
     forcedCloseTime: forcedClose && forcedClose.value ? forcedClose.value : '',
     maxRunDays: parseMaxRunDaysInput(maxRunDaysInput),
-    scheduleTimezone: typeof Intl !== 'undefined' && Intl.DateTimeFormat
-      ? Intl.DateTimeFormat().resolvedOptions().timeZone
-      : undefined,
+    scheduleTimezone: getRulesScheduleTimezone(),
     scheduleActiveDate: (function () {
       var repeatEl = document.getElementById('tradingRulesScheduleRepeatDaily');
       var startEl = document.getElementById('tradingRulesScheduleStart');
@@ -545,8 +660,7 @@ function readEngineControlsFromDom() {
       var hasLimits = (startEl && startEl.value) || (stopEl && stopEl.value);
       if (repeatEl && repeatEl.checked) return '';
       if (!hasLimits) return '';
-      var d = new Date();
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      return scheduleDateKey(Date.now());
     })()
   };
 }
@@ -654,10 +768,14 @@ export function initTradingRules(
   var sessionRulesText = document.getElementById('tradeSessionRulesText');
   var overviewStreamValue = document.getElementById('tradeOverviewStreamValue');
   var overviewStreamDetail = document.getElementById('tradeOverviewStreamDetail');
+  var overviewRecordingValue = document.getElementById('tradeOverviewRecordingValue');
+  var overviewRecordingDetail = document.getElementById('tradeOverviewRecordingDetail');
   var overviewEngineHeadline = document.getElementById('tradeOverviewEngineHeadline');
   var overviewEngineSubline = document.getElementById('tradeOverviewEngineSubline');
   var overviewDealsValue = document.getElementById('tradeOverviewDealsValue');
   var overviewDealsDetail = document.getElementById('tradeOverviewDealsDetail');
+  var overviewPositionValue = document.getElementById('tradeOverviewPositionValue');
+  var overviewPositionValueDetail = document.getElementById('tradeOverviewPositionValueDetail');
   var overviewLogPlValue = document.getElementById('tradeOverviewLogPlValue');
   var overviewLogPlDetail = document.getElementById('tradeOverviewLogPlDetail');
   var navRulesBadge = document.getElementById('appNavTradeRulesBadge');
@@ -930,37 +1048,35 @@ export function initTradingRules(
     delete rulesPlacedDealIds[dealId];
   }
 
-  /** ISO datetime for the next rules forced-close (local HH:MM). */
+  /** ISO datetime for the next rules forced-close (schedule timezone HH:MM). */
   function getNextForcedCloseIso(nowMs) {
     var fcMin = parseScheduleTimeInput(forcedCloseInput);
     if (fcMin == null) return null;
-    var d = new Date(nowMs);
-    var nowMin = d.getHours() * 60 + d.getMinutes();
-    var target = new Date(d);
-    target.setSeconds(0, 0);
-    target.setMilliseconds(0);
-    if (nowMin >= fcMin) target.setDate(target.getDate() + 1);
-    target.setHours(Math.floor(fcMin / 60), fcMin % 60, 0, 0);
-    return target.toISOString();
+    var tz = getRulesScheduleTimezone();
+    var nowMin = minutesInTimezone(nowMs, tz);
+    var scanStart = nowMs;
+    if (nowMin >= fcMin) scanStart += 86400000;
+    var end = scanStart + 48 * 3600000;
+    for (var t = scanStart; t <= end; t += 60000) {
+      if (minutesInTimezone(t, tz) === fcMin) return new Date(t).toISOString();
+    }
+    return null;
   }
 
   function maybeDefaultForcedCloseFromMarket() {
     if (!forcedCloseInput || forcedCloseInput.value) return;
     if (state.is24_7Market) return;
     if (!state.defaultCloseAt) return;
-    var d = new Date(state.defaultCloseAt);
-    if (isNaN(d.getTime())) return;
-    var hh = String(d.getHours()).padStart(2, '0');
-    var mm = String(d.getMinutes()).padStart(2, '0');
-    forcedCloseInput.value = hh + ':' + mm;
+    var hhmm = formatHhMmInTimezone(state.defaultCloseAt, getRulesScheduleTimezone());
+    if (!hhmm) return;
+    forcedCloseInput.value = hhmm;
     syncRulesForcedCloseToState();
   }
 
   function isPastForcedClose(nowMs) {
     var fcMin = parseScheduleTimeInput(forcedCloseInput);
     if (fcMin == null) return false;
-    var nowMin = new Date(nowMs).getHours() * 60 + new Date(nowMs).getMinutes();
-    return nowMin >= fcMin;
+    return minutesInTimezone(nowMs, getRulesScheduleTimezone()) >= fcMin;
   }
 
   function hasForcedCloseTime() {
@@ -1011,18 +1127,49 @@ export function initTradingRules(
     return startTxt + '–' + stopTxt;
   }
 
+  /** Local-time hint when the schedule window is closed (new deals). */
+  function formatScheduleReopenHint(nowMs) {
+    if (!hasScheduleLimits()) return '';
+    var startMin = parseScheduleTimeInput(scheduleStartInput);
+    var stopMin = parseScheduleTimeInput(scheduleStopInput);
+    var startTxt = scheduleStartInput && scheduleStartInput.value ? scheduleStartInput.value.trim() : '';
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    var tz = getRulesScheduleTimezone();
+    var nowMin = minutesInTimezone(now, tz);
+    var repeatDaily = scheduleRepeatCheck && scheduleRepeatCheck.checked;
+
+    if (startMin != null && startTxt) {
+      if (stopMin != null && startMin > stopMin) {
+        // Overnight window — closed in the gap between stop and start same calendar day.
+        if (nowMin >= stopMin && nowMin < startMin) {
+          return 'Opens again today at ' + startTxt;
+        }
+      } else if (nowMin < startMin) {
+        return 'Opens today at ' + startTxt;
+      } else if (stopMin != null && nowMin >= stopMin) {
+        if (!repeatDaily && isScheduleTodayOnly()) {
+          return 'No further window today (today-only schedule)';
+        }
+        return 'Opens again tomorrow at ' + startTxt;
+      }
+    }
+
+    if (startTxt) return 'Opens again at ' + startTxt;
+    return 'Next window: ' + formatScheduleWindowShort();
+  }
+
   function isScheduleTodayOnly() {
     return scheduleRepeatCheck && !scheduleRepeatCheck.checked;
   }
 
   function isScheduleExpiredDay(nowMs) {
     if (!isScheduleTodayOnly() || !scheduleActiveDate) return false;
-    return localDateKey(new Date(nowMs)) !== scheduleActiveDate;
+    return scheduleDateKey(nowMs) !== scheduleActiveDate;
   }
 
   function markScheduleInsideIfNeeded(nowMs) {
     if (!hasScheduleLimits() || !isWithinScheduleWindow(nowMs)) return;
-    var today = localDateKey(new Date(nowMs));
+    var today = scheduleDateKey(nowMs);
     if (scheduleLastInsideDate !== today) {
       scheduleLastInsideDate = today;
       saveRules();
@@ -1059,10 +1206,11 @@ export function initTradingRules(
     if (hasScheduleLimits() && !isWithinScheduleWindow(Date.now())) {
       var now = Date.now();
       var beforeOpen = !isPastScheduleStop(now);
-      var today = localDateKey(new Date(now));
+      var today = scheduleDateKey(now);
       return {
         key: 'armed-schedule',
         scheduleText: formatScheduleWindowShort(),
+        scheduleReopen: formatScheduleReopenHint(now),
         beforeOpen: beforeOpen,
         scheduleExpired: isScheduleExpiredDay(now),
         doneForToday: !beforeOpen && scheduleLastInsideDate === today
@@ -1095,8 +1243,12 @@ export function initTradingRules(
     if (ui.key === 'armed-schedule') {
       if (ui.scheduleExpired) return 'Schedule expired (today only)';
       if (ui.beforeOpen) return 'Opens ' + ui.scheduleText;
-      if (ui.doneForToday) return 'No new deals until tomorrow';
-      return 'Next window ' + ui.scheduleText;
+      if (ui.doneForToday) {
+        return (ui.scheduleReopen || '').trim() || 'No new deals until tomorrow';
+      }
+      return (ui.scheduleReopen || '').trim()
+        ? ui.scheduleReopen
+        : 'Next window ' + ui.scheduleText;
     }
     if (ui.key === 'armed-probes') return 'Start price stream (Trade tab)';
     if (ui.key === 'status-refresh') {
@@ -1229,9 +1381,12 @@ export function initTradingRules(
         };
       }
       if (ui.doneForToday) {
+        var reopenDone = (ui.scheduleReopen || '').trim();
         return {
           headline: 'Done for today',
-          subline: 'Schedule window closed — no new deals until tomorrow (engine stays armed).',
+          subline: reopenDone
+            ? 'Schedule window closed — no new deals (engine stays armed). ' + reopenDone + '.'
+            : 'Schedule window closed — no new deals until tomorrow (engine stays armed).',
           tone: 'waiting'
         };
       }
@@ -1242,9 +1397,12 @@ export function initTradingRules(
           tone: 'waiting'
         };
       }
+      var reopenOutside = (ui.scheduleReopen || '').trim();
       return {
         headline: 'Waiting for schedule',
-        subline: 'Outside trading window — next: ' + (ui.scheduleText || '—'),
+        subline: reopenOutside
+          ? 'Outside trading window — ' + reopenOutside + '.'
+          : 'Outside trading window — next: ' + (ui.scheduleText || '—'),
         tone: 'waiting'
       };
     }
@@ -1334,6 +1492,112 @@ export function initTradingRules(
         : 'Connect to IG from Home',
       valueClass: 'trade-session-status-value--stopped'
     };
+  }
+
+  function formatRecordingOverviewUi() {
+    var sched = state.recordingSchedule || {};
+    var epic =
+      (state.recordingEpic && String(state.recordingEpic).trim()) ||
+      (state.savedEpic && String(state.savedEpic).trim()) ||
+      '';
+    var total = state.recordingTotalCount;
+    var sessionN = state.recordingSessionSamples;
+    if (state.recordingActive) {
+      var detailParts = [];
+      if (total != null) detailParts.push(total.toLocaleString() + ' in database');
+      if (sessionN != null) detailParts.push(sessionN.toLocaleString() + ' this session');
+      if (epic) detailParts.push(epic);
+      return {
+        value: 'Recording',
+        valueClass: 'trade-session-status-value--running',
+        detail: detailParts.length ? detailParts.join(' · ') : 'Writing samples'
+      };
+    }
+    if (sched.enabled) {
+      if (sched.note) {
+        return {
+          value: sched.inWindow ? 'Schedule on' : 'Schedule',
+          valueClass: sched.inWindow
+            ? 'trade-session-status-value--connecting'
+            : 'trade-session-status-value--stopped',
+          detail: String(sched.note)
+        };
+      }
+      if (sched.inWindow) {
+        var openLbl = sched.mode === 'tradeHours' ? 'Market open' : 'Window open';
+        return {
+          value: 'Idle',
+          valueClass: 'trade-session-status-value--connecting',
+          detail: openLbl + ' — not recording (Research tab or wait for auto)'
+        };
+      }
+      return {
+        value: 'Outside window',
+        valueClass: 'trade-session-status-value--stopped',
+        detail: sched.mode === 'tradeHours' ? 'Market closed' : 'Auto schedule off-window'
+      };
+    }
+    var idleDetail = 'Manual — Research tab to start';
+    if (total != null) {
+      idleDetail = total.toLocaleString() + ' samples stored' + (epic ? ' · ' + epic : '');
+    }
+    return {
+      value: 'Off',
+      valueClass: 'trade-session-status-value--stopped',
+      detail: idleDetail
+    };
+  }
+
+  function applyRecordingOverview() {
+    if (!overviewRecordingValue && !overviewRecordingDetail) return;
+    var ui = formatRecordingOverviewUi();
+    if (overviewRecordingValue) {
+      overviewRecordingValue.textContent = ui.value;
+      overviewRecordingValue.className = 'trade-session-status-value ' + ui.valueClass;
+    }
+    if (overviewRecordingDetail) {
+      overviewRecordingDetail.textContent = ui.detail;
+    }
+  }
+
+  function applyOpenPositionValueToOverview() {
+    if (!overviewPositionValue && !overviewPositionValueDetail) return;
+    var epicSelect = document.getElementById('epicSelect');
+    var epic = (epicSelect && epicSelect.value) || (state && state.savedEpic) || '';
+    var sum = summarizeOpenPositionsForOverview(state, epic);
+    if (!sum.count || sum.positionValue == null) {
+      if (overviewPositionValue) {
+        overviewPositionValue.textContent = '—';
+        overviewPositionValue.className =
+          'trade-session-status-value font-mono trade-session-status-value--stopped';
+      }
+      if (overviewPositionValueDetail) {
+        overviewPositionValueDetail.textContent =
+          sum.count === 0 ? 'No open position' : '—';
+      }
+      return;
+    }
+    var cur = sum.mixedCurrency ? '' : sum.currency || '';
+    if (overviewPositionValue) {
+      overviewPositionValue.textContent = sum.mixedCurrency
+        ? sum.positionValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : formatMoney(sum.positionValue, cur);
+      overviewPositionValue.className = 'trade-session-status-value font-mono trade-session-status-value--running';
+    }
+    if (overviewPositionValueDetail) {
+      if (sum.netIfClosed != null) {
+        var netLabel = sum.mixedCurrency
+          ? (sum.netIfClosed >= 0 ? '+' : '') + sum.netIfClosed.toFixed(2)
+          : formatMoney(sum.netIfClosed, cur);
+        overviewPositionValueDetail.textContent =
+          'Net if closed ' +
+          netLabel +
+          (sum.count > 1 ? ' · ' + sum.count + ' positions' : '');
+      } else {
+        overviewPositionValueDetail.textContent =
+          sum.count > 1 ? sum.count + ' open positions' : 'Open position';
+      }
+    }
   }
 
   function applyDealsLogNetToOverview(net) {
@@ -1430,6 +1694,8 @@ export function initTradingRules(
     if (overviewDealsDetail) {
       overviewDealsDetail.textContent = dealsUi.detail;
     }
+    applyOpenPositionValueToOverview();
+    applyRecordingOverview();
     var streamUi = formatStreamOverviewUi();
     if (overviewStreamValue) {
       overviewStreamValue.textContent = streamUi.value;
@@ -1445,6 +1711,12 @@ export function initTradingRules(
     window.addEventListener('tiddeli:transactions-updated', function (ev) {
       var net = ev && ev.detail && ev.detail.net;
       applyDealsLogNetToOverview(net);
+    });
+    window.addEventListener('tiddeli:positions-overview-changed', function () {
+      applyOpenPositionValueToOverview();
+    });
+    window.addEventListener('tiddeli:recording-overview-changed', function () {
+      applyRecordingOverview();
     });
   }
 
@@ -1463,7 +1735,7 @@ export function initTradingRules(
         lines.push('Within schedule now');
       } else if (!isPastScheduleStop(Date.now())) {
         lines.push('Before schedule start — no new deals until window opens');
-      } else if (scheduleLastInsideDate === localDateKey(new Date())) {
+      } else if (scheduleLastInsideDate === scheduleDateKey(Date.now())) {
         lines.push('Schedule ended for today — no new deals (engine stays armed)');
       } else {
         lines.push('Outside schedule — armed for next window, no new deals yet');
@@ -1472,7 +1744,7 @@ export function initTradingRules(
       lines.push('Schedule: no time limit');
     }
     if (hasForcedCloseTime()) {
-      lines.push('Forced close: ' + (forcedCloseInput && forcedCloseInput.value ? forcedCloseInput.value : '—') + ' (local)');
+      lines.push('Forced close: ' + (forcedCloseInput && forcedCloseInput.value ? forcedCloseInput.value : '—') + ' (' + rulesScheduleTzSuffix() + ')');
     } else {
       lines.push('Forced close: none');
     }
@@ -1514,16 +1786,15 @@ export function initTradingRules(
     }
   }
 
-  /** True when new deals may open (local time window). Blank start/stop = no limit. */
+  /** True when new deals may open (schedule timezone window). Blank start/stop = no limit. */
   function isWithinScheduleWindow(nowMs) {
     var startMin = parseScheduleTimeInput(scheduleStartInput);
     var stopMin = parseScheduleTimeInput(scheduleStopInput);
     if (startMin == null && stopMin == null) return true;
     if (isScheduleTodayOnly()) {
-      if (scheduleActiveDate && localDateKey(new Date(nowMs)) !== scheduleActiveDate) return false;
+      if (scheduleActiveDate && scheduleDateKey(nowMs) !== scheduleActiveDate) return false;
     }
-    var d = new Date(nowMs);
-    var nowMin = d.getHours() * 60 + d.getMinutes();
+    var nowMin = minutesInTimezone(nowMs, getRulesScheduleTimezone());
     if (startMin != null && stopMin != null) {
       if (startMin <= stopMin) return nowMin >= startMin && nowMin < stopMin;
       return nowMin >= startMin || nowMin < stopMin;
@@ -1564,9 +1835,9 @@ export function initTradingRules(
     var stopMin = parseScheduleTimeInput(scheduleStopInput);
     if (stopMin == null) return false;
     if (isScheduleTodayOnly()) {
-      if (scheduleActiveDate && localDateKey(new Date(nowMs)) !== scheduleActiveDate) return true;
+      if (scheduleActiveDate && scheduleDateKey(nowMs) !== scheduleActiveDate) return true;
     }
-    var nowMin = new Date(nowMs).getHours() * 60 + new Date(nowMs).getMinutes();
+    var nowMin = minutesInTimezone(nowMs, getRulesScheduleTimezone());
     if (startMin != null && stopMin != null && startMin <= stopMin && nowMin < startMin) return false;
     return nowMin >= stopMin;
   }
@@ -2364,7 +2635,7 @@ export function initTradingRules(
       else if (pass && scheduleBlocked) {
         if (isScheduleExpiredDay(Date.now())) status = 'Conditions met – schedule expired (today only), no new deal';
         else if (!isPastScheduleStop(Date.now())) status = 'Conditions met – before schedule window, no new deal';
-        else if (scheduleLastInsideDate === localDateKey(new Date())) status = 'Conditions met – schedule ended for today, no new deal';
+        else if (scheduleLastInsideDate === scheduleDateKey(Date.now())) status = 'Conditions met – schedule ended for today, no new deal';
         else status = 'Conditions met – outside schedule window, no new deal';
       }
       else if (pass && lossHalted) {
@@ -2820,7 +3091,7 @@ export function initTradingRules(
     if (scheduleRepeatCheck && scheduleRepeatCheck.checked) {
       scheduleActiveDate = null;
     } else if (hasScheduleLimits()) {
-      scheduleActiveDate = localDateKey(new Date());
+      scheduleActiveDate = scheduleDateKey(Date.now());
     } else {
       scheduleActiveDate = null;
     }
@@ -2858,6 +3129,7 @@ export function initTradingRules(
         tradingRulesScheduleActiveDate: scheduleActiveDate,
         tradingRulesScheduleLastInsideDate: scheduleLastInsideDate,
         tradingRulesForcedCloseTime: config.forcedCloseTime || '',
+        tradingRulesScheduleTimezone: getRulesScheduleTimezone(),
         tradingRulesMaxRunDays: config.maxRunDays > 0 ? config.maxRunDays : undefined,
         tradingRulesEngineStartedDate: rulesEngineStartedDate || undefined,
         ...rulesBuyDynamicTpConfigPayload(),
@@ -2918,6 +3190,14 @@ export function initTradingRules(
       var schedStop = inst.tradingRulesScheduleStopTime != null ? inst.tradingRulesScheduleStopTime : (ui.tradingRulesScheduleStopTime || '');
       var schedRepeat = inst.tradingRulesScheduleRepeatDaily != null ? inst.tradingRulesScheduleRepeatDaily !== false : (ui.tradingRulesScheduleRepeatDaily !== false);
       var forcedClose = inst.tradingRulesForcedCloseTime != null ? inst.tradingRulesForcedCloseTime : (ui.tradingRulesForcedCloseTime || '');
+      var savedTz = (inst.tradingRulesScheduleTimezone && String(inst.tradingRulesScheduleTimezone).trim())
+        || (ui.tradingRulesScheduleTimezone && String(ui.tradingRulesScheduleTimezone).trim())
+        || '';
+      rulesScheduleTimezoneSavedOnInstrument = !!savedTz;
+      state.rulesScheduleTimezoneSavedOnInstrument = rulesScheduleTimezoneSavedOnInstrument;
+      rulesScheduleTimezone = savedTz
+        || state.marketScheduleTimezone
+        || RULES_SCHEDULE_TIMEZONE;
       var maxRunDays = inst.tradingRulesMaxRunDays != null
         ? inst.tradingRulesMaxRunDays
         : (ui.tradingRulesMaxRunDays != null ? ui.tradingRulesMaxRunDays : 0);
@@ -2973,6 +3253,7 @@ export function initTradingRules(
         maxRunDaysInput.value = maxRunDays != null && Number(maxRunDays) > 0 ? String(Math.min(365, Math.floor(Number(maxRunDays)))) : '';
       }
       syncRulesForcedCloseToState();
+      refreshMarketTimeUi();
       applyDynamicTpFromConfig(inst, ui);
       for (var gi = 0; gi < RULE_GROUP_ORDER.length; gi++) {
         var gk = RULE_GROUP_ORDER[gi];
@@ -3266,23 +3547,28 @@ export function initTradingRules(
     updateScheduleDisplay();
     syncRulesForcedCloseToState();
     syncScheduleTimer();
+    refreshMarketTimeUi();
     saveRules();
     if (typeof window !== 'undefined' && window.dispatchEvent) {
       window.dispatchEvent(new CustomEvent('tiddeli:rules-schedule-changed'));
     }
   }
+  function onScheduleTimeInput() {
+    updateScheduleDisplay();
+    refreshMarketTimeUi();
+  }
   if (scheduleStartInput) {
     scheduleStartInput.addEventListener('change', onScheduleFieldChange);
-    scheduleStartInput.addEventListener('input', updateScheduleDisplay);
+    scheduleStartInput.addEventListener('input', onScheduleTimeInput);
   }
   if (scheduleStopInput) {
     scheduleStopInput.addEventListener('change', onScheduleFieldChange);
-    scheduleStopInput.addEventListener('input', updateScheduleDisplay);
+    scheduleStopInput.addEventListener('input', onScheduleTimeInput);
   }
   if (scheduleRepeatCheck) scheduleRepeatCheck.addEventListener('change', onScheduleFieldChange);
   if (forcedCloseInput) {
     forcedCloseInput.addEventListener('change', onScheduleFieldChange);
-    forcedCloseInput.addEventListener('input', updateScheduleDisplay);
+    forcedCloseInput.addEventListener('input', onScheduleTimeInput);
   }
   if (maxRunDaysInput) maxRunDaysInput.addEventListener('change', onScheduleFieldChange);
   var tradingRulesDynamicTp = document.getElementById('tradingRulesDynamicTp');
@@ -3302,7 +3588,7 @@ export function initTradingRules(
         saveRules();
       });
       el.addEventListener('input', function () {
-        syncDynamicTpUi('rules');
+        onDynamicSlFieldsEdited('buy');
         saveRules();
       });
     }
@@ -3324,7 +3610,7 @@ export function initTradingRules(
         saveRules();
       });
       el.addEventListener('input', function () {
-        syncDynamicTpUi('rules-sell');
+        onDynamicSlFieldsEdited('sell');
         saveRules();
       });
     }
@@ -3472,9 +3758,11 @@ export function initTradingRules(
     updateEngineState();
   });
   socket.on('working_orders', updateEngineState);
-  socket.on('marketDetails', function () {
+  socket.on('marketDetails', function (data) {
+    applyMarketScheduleTimezoneFromDetails(data);
     maybeDefaultForcedCloseFromMarket();
     setTimeout(updateScheduleDisplay, 0);
+    setTimeout(refreshMarketTimeUi, 0);
     setTimeout(updateDealEnabled, 0);
     setTimeout(updateRulesEstTpSlDisplay, 0);
   });
@@ -3490,6 +3778,7 @@ export function initTradingRules(
 
   loadRules();
   updateScheduleDisplay();
+  refreshMarketTimeUi();
   updateRulesEstTpSlDisplay();
   updateTradeSessionUi();
   function persistRulesTpSlUi() {

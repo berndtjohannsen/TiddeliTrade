@@ -53,6 +53,9 @@ export interface UserConfig {
     maPeriod?: number;
     /** Log window height in pixels */
     logWindowHeight?: number;
+    /** Deals log modal size in pixels */
+    transactionLogPanelWidth?: number;
+    transactionLogPanelHeight?: number;
     /** Probe periods in minutes: short, medium, long */
     probesShortPeriod?: number;
     probesMediumPeriod?: number;

@@ -216,23 +216,31 @@ export function drawLiveProbeChart(canvas, opts) {
   var sampleT0 = samples[0].ts;
   var sampleT1 = samples[samples.length - 1].ts;
   var tradeMarkers = opts.tradeMarkers || [];
-  var t0 = Math.min(sampleT0, refTs - (probeMs && probeMs.long ? probeMs.long : 0));
+  var longLookbackMs = probeMs && probeMs.long ? probeMs.long : 6 * 3600000;
+  var chartWindowStart = refTs - longLookbackMs - 120000;
+  var markerFutureSlackMs = 120000;
+  var markerPastSlackMs = 120000;
+  var t0 = Math.min(sampleT0, refTs - longLookbackMs);
   var t1 = Math.max(sampleT1, refTs);
   for (var ti = 0; ti < tradeMarkers.length; ti++) {
     var mts = tradeMarkers[ti].ts;
     if (mts == null || isNaN(mts)) continue;
+    if (mts < chartWindowStart - markerPastSlackMs || mts > refTs + markerFutureSlackMs) continue;
     t0 = Math.min(t0, mts);
     t1 = Math.max(t1, mts);
   }
+  t0 = Math.max(t0, chartWindowStart);
   if (t1 - t0 < 60000) {
     t0 = refTs - 60000;
     t1 = refTs + 5000;
     for (var tj = 0; tj < tradeMarkers.length; tj++) {
       var mtsMin = tradeMarkers[tj].ts;
       if (mtsMin == null || isNaN(mtsMin)) continue;
+      if (mtsMin < chartWindowStart - markerPastSlackMs || mtsMin > refTs + markerFutureSlackMs) continue;
       t0 = Math.min(t0, mtsMin);
       t1 = Math.max(t1, mtsMin);
     }
+    t0 = Math.max(t0, chartWindowStart);
   }
   var edgePad = Math.min(180000, Math.max(5000, (t1 - t0) * 0.02));
   t0 -= edgePad;
@@ -420,7 +428,8 @@ export function drawLiveProbeChart(canvas, opts) {
     ctx.setLineDash([]);
     ctx.fillStyle = '#facc15';
     ctx.font = '10px system-ui,sans-serif';
-    ctx.fillText('Now', Math.min(nx + 4, w - padR - 28), padT + 12);
+    var nowLabel = 'Now · ' + formatChartAxisTime(refTs, t0, t1);
+    ctx.fillText(nowLabel, Math.min(nx + 4, w - padR - 100), padT + 12);
   }
 
   // Probe window start verticals at now

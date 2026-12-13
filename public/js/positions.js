@@ -3,6 +3,71 @@
  */
 import { formatMoney, formatTimeWithTz } from './utils.js';
 
+/** Totals for Trade Overview (notional at entry + net if closed at current prices). */
+export function summarizeOpenPositionsForOverview(state, currentEpic) {
+  var closed = state.recentlyClosedDealIds || {};
+  var positions = (state.currentPositions || []).filter(function (p) {
+    return p && p.dealId && !closed[p.dealId];
+  });
+  if (positions.length === 0) {
+    return { count: 0, positionValue: null, netIfClosed: null, currency: '', mixedCurrency: false };
+  }
+  var liveBid = state.currentBid;
+  var liveOffer = state.currentOffer;
+  var hasLivePrices =
+    currentEpic &&
+    liveBid != null &&
+    !isNaN(liveBid) &&
+    liveOffer != null &&
+    !isNaN(liveOffer);
+  var totalValue = 0;
+  var totalNet = 0;
+  var valueCount = 0;
+  var netCount = 0;
+  var currency = '';
+  var mixedCurrency = false;
+  positions.forEach(function (pos) {
+    var cs = pos.contractSize != null && pos.contractSize > 0 ? pos.contractSize : 1;
+    var cur = pos.currency || '';
+    if (currency && cur && cur !== currency) mixedCurrency = true;
+    if (!currency && cur) currency = cur;
+    if (pos.size != null && pos.level != null) {
+      totalValue += pos.size * pos.level * cs;
+      valueCount++;
+    }
+    var bid = pos.bid;
+    var offer = pos.offer;
+    if (hasLivePrices && pos.epic === currentEpic) {
+      bid = liveBid;
+      offer = liveOffer;
+    } else {
+      bid = typeof bid === 'number' ? bid : parseFloat(bid);
+      offer = typeof offer === 'number' ? offer : parseFloat(offer);
+    }
+    if (pos.size != null && pos.level != null && !isNaN(bid) && !isNaN(offer)) {
+      var net =
+        pos.direction === 'BUY'
+          ? (bid - pos.level) * pos.size * cs
+          : (pos.level - offer) * pos.size * cs;
+      totalNet += net;
+      netCount++;
+    }
+  });
+  return {
+    count: positions.length,
+    positionValue: valueCount > 0 ? totalValue : null,
+    netIfClosed: netCount > 0 ? totalNet : null,
+    currency: currency,
+    mixedCurrency: mixedCurrency
+  };
+}
+
+function dispatchPositionsOverviewChanged() {
+  if (typeof window !== 'undefined' && window.dispatchEvent) {
+    window.dispatchEvent(new CustomEvent('tiddeli:positions-overview-changed'));
+  }
+}
+
 export function initPositions(socket, state, showDealMessage, clearDealMessage, log) {
   var positionsList = document.getElementById('positionsList');
   var positionsEmpty = document.getElementById('positionsEmpty');
@@ -98,9 +163,18 @@ export function initPositions(socket, state, showDealMessage, clearDealMessage, 
     var triggerStr = dsl.triggerProfit != null && !isNaN(dsl.triggerProfit)
       ? formatMoney(dsl.triggerProfit, cur)
       : '—';
-    var lockStr = dsl.lockProfit != null && !isNaN(dsl.lockProfit)
-      ? formatMoney(dsl.lockProfit, cur)
-      : '—';
+    var trailGapVal = null;
+    if (
+      dsl.triggerProfit != null &&
+      dsl.lockProfit != null &&
+      !isNaN(dsl.triggerProfit) &&
+      !isNaN(dsl.lockProfit)
+    ) {
+      var gapNum = dsl.triggerProfit - dsl.lockProfit;
+      if (gapNum > 0) trailGapVal = gapNum;
+    }
+    var trailGapStr =
+      trailGapVal != null ? formatMoney(trailGapVal, cur) : '—';
     var stepStr = dsl.minStepProfit != null && !isNaN(dsl.minStepProfit) && dsl.minStepProfit > 0
       ? formatMoney(dsl.minStepProfit, cur)
       : '—';
@@ -110,9 +184,9 @@ export function initPositions(socket, state, showDealMessage, clearDealMessage, 
     var lastStopStr = dsl.lastStopLevel != null && !isNaN(dsl.lastStopLevel) ? formatPrice(dsl.lastStopLevel) : '—';
     var statusStr = dsl.lastMessage || 'Active';
     return (
-      '<dt class="text-slate-500" data-tooltip="Profit before trailing starts">DSL trigger</dt><dd class="font-mono text-amber-400/90">' + triggerStr + '</dd>' +
-      '<dt class="text-slate-500" data-tooltip="Initial locked profit once trigger is hit">DSL lock</dt><dd class="font-mono text-amber-400/90">' + lockStr + '</dd>' +
-      '<dt class="text-slate-500" data-tooltip="Minimum profit step before stop is amended again">DSL min step</dt><dd class="font-mono text-amber-400/90">' + stepStr + '</dd>' +
+      '<dt class="text-slate-500" data-tooltip="Profit before trailing starts (same as Trade rules)">DSL trigger</dt><dd class="font-mono text-amber-400/90">' + triggerStr + '</dd>' +
+      '<dt class="text-slate-500" data-tooltip="How far open profit may fall behind peak once trailing is active (same as Trade trail gap)">DSL trail gap</dt><dd class="font-mono text-amber-400/90">' + trailGapStr + '</dd>' +
+      '<dt class="text-slate-500" data-tooltip="Minimum profit step before stop is amended again on IG">DSL min step</dt><dd class="font-mono text-amber-400/90">' + stepStr + '</dd>' +
       '<dt class="text-slate-500" data-tooltip="Highest locked profit applied so far">DSL lock applied</dt><dd class="font-mono text-amber-400/90">' + highestLockStr + '</dd>' +
       '<dt class="text-slate-500" data-tooltip="Last stop level sent to IG">DSL stop level</dt><dd class="font-mono text-amber-400/90">' + lastStopStr + '</dd>' +
       '<dt class="text-slate-500" data-tooltip="App is trailing stop on IG (no take profit)">DSL status</dt><dd class="font-mono text-amber-400/90 text-[10px]">' + statusStr + '</dd>'
@@ -247,6 +321,7 @@ export function initPositions(socket, state, showDealMessage, clearDealMessage, 
     state.currentPositions = positions || [];
     var filtered = state.currentPositions.filter(function (p) { return !state.recentlyClosedDealIds[p.dealId]; });
     renderPositions(filtered);
+    dispatchPositionsOverviewChanged();
   });
 
   socket.on('dynamic_stop_loss_status', function (list) {
@@ -292,6 +367,7 @@ export function initPositions(socket, state, showDealMessage, clearDealMessage, 
       netEl.textContent = netStr;
       netEl.className = 'font-mono ' + netClass;
     });
+    dispatchPositionsOverviewChanged();
   }
 
   socket.on('price_update', function () {
@@ -302,6 +378,7 @@ export function initPositions(socket, state, showDealMessage, clearDealMessage, 
   socket.on('disconnect', function () {
     state.currentPositions = [];
     renderPositions([]);
+    dispatchPositionsOverviewChanged();
   });
 
   socket.on('position_closed', function (data) {
@@ -313,6 +390,7 @@ export function initPositions(socket, state, showDealMessage, clearDealMessage, 
       state.recentlyClosedDealIds[dealId] = true;
       state.currentPositions = state.currentPositions.filter(function (p) { return p.dealId !== dealId; });
       renderPositions(state.currentPositions);
+      dispatchPositionsOverviewChanged();
       setTimeout(function () { delete state.recentlyClosedDealIds[dealId]; }, 60000);
     }
   });

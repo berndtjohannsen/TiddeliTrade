@@ -1,8 +1,15 @@
 /**
  * Test rules panel – recording, recorded log, and backtest analysis.
  */
-import { formatTimeWithTz } from './utils.js';
-import { getRulesForBacktest } from './tradingRules.js';
+import {
+  formatTimeWithTz,
+  dateKeyInTimezone,
+  shortTimezoneLabel,
+  marketClockLabel,
+  updateMarketTimeFieldEchoes,
+  userLocalTimezone
+} from './utils.js';
+import { getRulesForBacktest, getRulesScheduleTimezone } from './tradingRules.js';
 import { initBacktestProfiles } from './backtestProfiles.js';
 import { initMainPopoutBridge, wireLogPopoutButtons } from './logPopoutBridge.js';
 import {
@@ -124,6 +131,23 @@ export function initTestRules(socket, state, log, profileOpts) {
     if (recordedCountEl) recordedCountEl.textContent = count != null ? count.toLocaleString() + ' recorded' : '—';
   }
 
+  function syncRecordingStateToOverview(msg) {
+    state.recordingActive = recordingActive;
+    state.recordingEpic = (msg && msg.epic) ? String(msg.epic) : state.savedEpic || '';
+    state.recordingSessionSamples =
+      msg && msg.sampleCount != null && !isNaN(msg.sampleCount) ? msg.sampleCount : null;
+    var count =
+      msg && msg.recordedCount != null
+        ? msg.recordedCount
+        : recordingActive && msg && msg.sampleCount != null
+          ? msg.sampleCount
+          : state.recordingTotalCount;
+    state.recordingTotalCount = count != null ? count : state.recordingTotalCount;
+    if (typeof window !== 'undefined' && window.dispatchEvent) {
+      window.dispatchEvent(new CustomEvent('tiddeli:recording-overview-changed'));
+    }
+  }
+
   socket.on('recording_status', function (msg) {
     var wasRecording = recordingActive;
     recordingActive = !!(msg && msg.recording);
@@ -141,6 +165,7 @@ export function initTestRules(socket, state, log, profileOpts) {
     updateRecordButton();
     var count = msg && msg.recordedCount != null ? msg.recordedCount : (msg && msg.recording && msg.sampleCount != null ? msg.sampleCount : null);
     updateRecordedCount(count);
+    syncRecordingStateToOverview(msg || {});
   });
 
   socket.on('status', function (status) {
@@ -2824,7 +2849,131 @@ export function initTestRules(socket, state, log, profileOpts) {
   var pruneGapConfirmCancel = document.getElementById('pruneGapConfirmCancel');
   var pendingGapPruneRequest = null;
   var daysListEl = document.getElementById('testRulesDaysList');
+  var weeksRowEl = document.getElementById('testRulesWeeksRow');
+  var weeksListEl = document.getElementById('testRulesWeeksList');
   var loadDaysPending = false;
+
+  /** ISO week for London day key YYYY-MM-DD (calendar date, not local midnight). */
+  function isoWeekForDayKey(dayKey) {
+    var p = (dayKey || '').split('-');
+    if (p.length !== 3) return null;
+    var y = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10);
+    var d = parseInt(p[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+    var date = new Date(Date.UTC(y, m - 1, d));
+    var dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    var weekYear = date.getUTCFullYear();
+    var yearStart = new Date(Date.UTC(weekYear, 0, 1));
+    var weekNo = Math.ceil(((date - yearStart) / 86400000 + 1) / 7);
+    return { year: weekYear, week: weekNo };
+  }
+
+  function parseWeekInputValue(val) {
+    var m = /^(\d{4})-W(\d{1,2})$/.exec(String(val || '').trim());
+    if (!m) return null;
+    return { year: parseInt(m[1], 10), week: parseInt(m[2], 10) };
+  }
+
+  function formatWeekInputValue(isoYear, isoWeek) {
+    var w = Math.max(1, Math.min(53, isoWeek));
+    return isoYear + '-W' + (w < 10 ? '0' + w : String(w));
+  }
+
+  function weekIdFromDayKey(dayKey) {
+    var iw = isoWeekForDayKey(dayKey);
+    if (!iw) return '';
+    return formatWeekInputValue(iw.year, iw.week);
+  }
+
+  function formatWeekChipLabel(weekId) {
+    var parsed = parseWeekInputValue(weekId);
+    if (!parsed) return weekId;
+    var range = isoWeekDateRange(parsed.year, parsed.week);
+    return weekId + ' · ' + range.from + ' – ' + range.to;
+  }
+
+  /** Monday–Sunday (calendar) for an ISO week — matches London day keys. */
+  function isoWeekDateRange(isoYear, isoWeek) {
+    var jan4 = new Date(Date.UTC(isoYear, 0, 4));
+    var dow = jan4.getUTCDay() || 7;
+    var mondayWeek1 = new Date(jan4);
+    mondayWeek1.setUTCDate(jan4.getUTCDate() - dow + 1);
+    var monday = new Date(mondayWeek1);
+    monday.setUTCDate(mondayWeek1.getUTCDate() + (isoWeek - 1) * 7);
+    var sunday = new Date(monday);
+    sunday.setUTCDate(monday.getUTCDate() + 6);
+    function ymd(d) {
+      var yy = d.getUTCFullYear();
+      var mm = d.getUTCMonth() + 1;
+      var dd = d.getUTCDate();
+      return yy + '-' + (mm < 10 ? '0' + mm : mm) + '-' + (dd < 10 ? '0' + dd : dd);
+    }
+    return { from: ymd(monday), to: ymd(sunday) };
+  }
+
+  function dayCheckboxesInWeek(weekId) {
+    if (!daysListEl || !weekId) return [];
+    return daysListEl.querySelectorAll('input.test-rules-day-cb[data-week-id="' + weekId + '"]');
+  }
+
+  function syncWeekCheckboxFromDays(weekId) {
+    if (!weeksListEl || !weekId) return;
+    var weekCb = weeksListEl.querySelector('input.test-rules-week-cb[value="' + weekId + '"]');
+    if (!weekCb) return;
+    var dayCbs = dayCheckboxesInWeek(weekId);
+    var checked = 0;
+    var total = dayCbs.length;
+    for (var i = 0; i < total; i++) {
+      if (dayCbs[i].checked) checked++;
+    }
+    weekCb.checked = total > 0 && checked === total;
+    weekCb.indeterminate = checked > 0 && checked < total;
+  }
+
+  function syncAllWeekCheckboxesFromDays() {
+    if (!weeksListEl) return;
+    var weekCbs = weeksListEl.querySelectorAll('input.test-rules-week-cb');
+    for (var i = 0; i < weekCbs.length; i++) syncWeekCheckboxFromDays(weekCbs[i].value);
+  }
+
+  function setWeekDaysChecked(weekId, checked) {
+    var dayCbs = dayCheckboxesInWeek(weekId);
+    for (var i = 0; i < dayCbs.length; i++) dayCbs[i].checked = checked;
+    syncWeekCheckboxFromDays(weekId);
+  }
+
+  function renderWeeksList(dayStatsArr) {
+    if (!weeksListEl || !weeksRowEl) return;
+    weeksListEl.innerHTML = '';
+    var weekSet = {};
+    for (var i = 0; i < dayStatsArr.length; i++) {
+      var day = dayStatsArr[i] && dayStatsArr[i].day;
+      var wid = weekIdFromDayKey(day);
+      if (wid) weekSet[wid] = true;
+    }
+    var weeks = Object.keys(weekSet).sort();
+    weeksRowEl.classList.toggle('hidden', weeks.length === 0);
+    for (var w = 0; w < weeks.length; w++) {
+      (function (weekId) {
+        var label = document.createElement('label');
+        label.className =
+          'flex items-center gap-1 cursor-pointer text-slate-400 hover:text-slate-300 border border-slate-700/80 rounded px-1.5 py-0.5 bg-slate-800/40';
+        label.title = 'Select all recorded days in this week (all instruments below)';
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = weekId;
+        cb.className = 'test-rules-week-cb rounded bg-slate-800 border-slate-600 text-violet-500';
+        cb.addEventListener('change', function () {
+          setWeekDaysChecked(weekId, cb.checked);
+        });
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(formatWeekChipLabel(weekId)));
+        weeksListEl.appendChild(label);
+      })(weeks[w]);
+    }
+  }
 
   function showLoadDaysProgress() {
     loadDaysPending = true;
@@ -3076,10 +3225,15 @@ export function initTestRules(socket, state, log, profileOpts) {
         var value = epic !== '__unknown__' ? day + '|' + epic : day;
         var label = document.createElement('label');
         label.className = 'flex items-center gap-1 cursor-pointer text-slate-400 hover:text-slate-300';
+        var weekId = weekIdFromDayKey(day);
         var cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.value = value;
-        cb.className = 'rounded bg-slate-800 border-slate-600 text-emerald-500';
+        cb.className = 'test-rules-day-cb rounded bg-slate-800 border-slate-600 text-emerald-500';
+        if (weekId) cb.setAttribute('data-week-id', weekId);
+        cb.addEventListener('change', function () {
+          syncWeekCheckboxFromDays(weekId);
+        });
         label.appendChild(cb);
         var countStr = typeof count === 'number' && count >= 0 ? ' (' + count.toLocaleString() + ')' : '';
         if (backtestReady) {
@@ -3147,6 +3301,7 @@ export function initTestRules(socket, state, log, profileOpts) {
       section.appendChild(daysRow);
       daysListEl.appendChild(section);
     }
+    renderWeeksList(dayStatsArr);
     var hasDays = dayStatsArr.length > 0;
     if (selectAllDaysBtn) selectAllDaysBtn.classList.toggle('hidden', !hasDays);
     if (clearDaysBtn) clearDaysBtn.classList.toggle('hidden', !hasDays);
@@ -3202,14 +3357,16 @@ export function initTestRules(socket, state, log, profileOpts) {
   }
   if (selectAllDaysBtn) {
     selectAllDaysBtn.addEventListener('click', function () {
-      var cbs = daysListEl ? daysListEl.querySelectorAll('input[type="checkbox"]') : [];
+      var cbs = daysListEl ? daysListEl.querySelectorAll('input.test-rules-day-cb') : [];
       for (var i = 0; i < cbs.length; i++) cbs[i].checked = true;
+      syncAllWeekCheckboxesFromDays();
     });
   }
   if (clearDaysBtn) {
     clearDaysBtn.addEventListener('click', function () {
-      var cbs = daysListEl ? daysListEl.querySelectorAll('input[type="checkbox"]') : [];
+      var cbs = daysListEl ? daysListEl.querySelectorAll('input.test-rules-day-cb') : [];
       for (var i = 0; i < cbs.length; i++) cbs[i].checked = false;
+      syncAllWeekCheckboxesFromDays();
     });
   }
 
@@ -3217,7 +3374,7 @@ export function initTestRules(socket, state, log, profileOpts) {
     deleteSelectedDaysBtn.addEventListener('click', function () {
       if (deleteDaysPending) return;
       var selected = [];
-      var cbs = daysListEl ? daysListEl.querySelectorAll('input[type="checkbox"]:checked') : [];
+      var cbs = daysListEl ? daysListEl.querySelectorAll('input.test-rules-day-cb:checked') : [];
       for (var i = 0; i < cbs.length; i++) {
         var v = cbs[i].value;
         if (v) selected.push(v);
@@ -3495,7 +3652,7 @@ export function initTestRules(socket, state, log, profileOpts) {
       var fromDate = fromDateEl && fromDateEl.value ? fromDateEl.value : null;
       var toDate = toDateEl && toDateEl.value ? toDateEl.value : null;
       var selectedDays = [];
-      var dayCheckboxes = document.querySelectorAll('#testRulesDaysList input[type="checkbox"]:checked');
+      var dayCheckboxes = document.querySelectorAll('#testRulesDaysList input.test-rules-day-cb:checked');
       for (var i = 0; i < dayCheckboxes.length; i++) {
         var val = dayCheckboxes[i].value;
         if (!val) continue;
@@ -3559,7 +3716,7 @@ export function initTestRules(socket, state, log, profileOpts) {
       var fromDate = fromDateEl && fromDateEl.value ? fromDateEl.value : null;
       var toDate = toDateEl && toDateEl.value ? toDateEl.value : null;
       var selectedDays = [];
-      var dayCheckboxes = document.querySelectorAll('#testRulesDaysList input[type="checkbox"]:checked');
+      var dayCheckboxes = document.querySelectorAll('#testRulesDaysList input.test-rules-day-cb:checked');
       for (var i = 0; i < dayCheckboxes.length; i++) {
         var val = dayCheckboxes[i].value;
         if (!val) continue;
@@ -3668,12 +3825,40 @@ export function initTestRules(socket, state, log, profileOpts) {
     if (scheduleStopStreamEl) scheduleStopStreamEl.disabled = !on;
   }
 
+  var recordingTimeEchoFields = [
+    { inputId: 'recordingScheduleStart', echoId: 'recordingScheduleStartLocalEcho' },
+    { inputId: 'recordingScheduleStop', echoId: 'recordingScheduleStopLocalEcho' }
+  ];
+
+  function refreshRecordingMarketTimeUi() {
+    var tz = getRulesScheduleTimezone();
+    var hint = document.getElementById('recordingScheduleTzHint');
+    if (hint) {
+      hint.textContent = shortTimezoneLabel(tz);
+      hint.title = 'Fixed recording times use this market clock (' + tz + '), same as Trade rules for the selected instrument.';
+    }
+    var banner = document.getElementById('recordingMarketTimeBanner');
+    if (banner) {
+      if (isTradeHoursMode()) {
+        banner.textContent =
+          'Trade hours: record while this market is open (IG dealing schedule). Forced fixed times are off in this mode.';
+      } else {
+        var extra = userLocalTimezone() && userLocalTimezone() !== tz
+          ? ' Times in ' + marketClockLabel(tz) + ' — echoes show your local equivalent.'
+          : ' Times in ' + marketClockLabel(tz) + '.';
+        banner.textContent = 'Fixed recording window uses the same market clock as the Trade tab.' + extra;
+      }
+    }
+    updateMarketTimeFieldEchoes(recordingTimeEchoFields, tz, Date.now());
+  }
+
   function readRecordingScheduleFromDom() {
     var start = scheduleStartEl && scheduleStartEl.value ? scheduleStartEl.value : '';
     var stop = scheduleStopEl && scheduleStopEl.value ? scheduleStopEl.value : '';
     var repeat = scheduleRepeatEl ? scheduleRepeatEl.checked !== false : true;
     var activeDate = '';
-    if (!repeat && (start || stop)) activeDate = localDateKey(new Date());
+    var marketTz = getRulesScheduleTimezone();
+    if (!repeat && (start || stop)) activeDate = dateKeyInTimezone(Date.now(), marketTz);
     return {
       recordingScheduleEnabled: scheduleInputsEnabled(),
       recordingScheduleMode: isTradeHoursMode() ? 'tradeHours' : 'fixed',
@@ -3682,9 +3867,7 @@ export function initTestRules(socket, state, log, profileOpts) {
       recordingScheduleRepeatDaily: repeat,
       recordingScheduleWeekdaysOnly: scheduleWeekdaysEl ? !!scheduleWeekdaysEl.checked : false,
       recordingScheduleStopStreamWhenDone: scheduleStopStreamEl ? scheduleStopStreamEl.checked !== false : true,
-      recordingScheduleTimezone: typeof Intl !== 'undefined' && Intl.DateTimeFormat
-        ? Intl.DateTimeFormat().resolvedOptions().timeZone
-        : undefined,
+      recordingScheduleTimezone: marketTz,
       recordingScheduleActiveDate: activeDate || undefined
     };
   }
@@ -3701,9 +3884,19 @@ export function initTestRules(socket, state, log, profileOpts) {
     if (scheduleWeekdaysEl) scheduleWeekdaysEl.checked = !!ui.recordingScheduleWeekdaysOnly;
     if (scheduleStopStreamEl) scheduleStopStreamEl.checked = ui.recordingScheduleStopStreamWhenDone !== false;
     syncScheduleInputsDisabled();
+    refreshRecordingMarketTimeUi();
   }
 
   function updateRecordingScheduleStatus(msg) {
+    state.recordingSchedule = {
+      enabled: !!(msg && msg.enabled),
+      inWindow: !!(msg && msg.inWindow),
+      note: msg && msg.note != null ? msg.note : null,
+      mode: msg && msg.mode != null ? msg.mode : null
+    };
+    if (typeof window !== 'undefined' && window.dispatchEvent) {
+      window.dispatchEvent(new CustomEvent('tiddeli:recording-overview-changed'));
+    }
     if (!scheduleStatusEl) return;
     if (!msg || !msg.enabled) {
       scheduleStatusEl.textContent = 'Off';
@@ -3772,9 +3965,21 @@ export function initTestRules(socket, state, log, profileOpts) {
     if (!el) return;
     el.addEventListener('change', function () {
       syncScheduleInputsDisabled();
+      refreshRecordingMarketTimeUi();
       saveRecordingSchedule();
     });
   });
+  [scheduleStartEl, scheduleStopEl].forEach(function (el) {
+    if (!el) return;
+    el.addEventListener('input', refreshRecordingMarketTimeUi);
+  });
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('tiddeli:market-time-ui', refreshRecordingMarketTimeUi);
+  }
+  socket.on('marketDetails', function () {
+    setTimeout(refreshRecordingMarketTimeUi, 0);
+  });
+  refreshRecordingMarketTimeUi();
 
   return {
     setTestRulesPanelEnabled: function (enabled) {

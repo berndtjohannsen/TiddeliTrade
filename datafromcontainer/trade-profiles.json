@@ -1,0 +1,6142 @@
+{
+  "formatVersion": 1,
+  "byEpic": {
+    "CS.D.CFEGOLD.CEE.IP": [
+      {
+        "name": "S3 W46  88.0% +$104.85",
+        "savedAt": 1795379095096,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "3",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "3",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "19:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795273456052
+        },
+        "id": "bp-mwsacvug-jrh3jy"
+      },
+      {
+        "name": "S3 W47  88.0% +$23.33",
+        "savedAt": 1795379574136,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "3",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "3",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "19:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795273456052
+        },
+        "id": "bp-mwsan5h4-39ya6w"
+      },
+      {
+        "name": "S4 W48  72.4% +$7.54",
+        "savedAt": 1795855377437,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mx05x9nh-6y0aj3"
+      },
+      {
+        "name": "S4 W47  73.5% +$28.41",
+        "savedAt": 1795856239396,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mx06fqqs-sdp9f4"
+      },
+      {
+        "name": "S4 W46  86.1% +$105.5",
+        "savedAt": 1795856915155,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mx06u85v-khltmc"
+      },
+      {
+        "name": "S4 W45  71.4% +$39.25",
+        "savedAt": 1795857189746,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mx07041e-oz8vk8"
+      },
+      {
+        "name": "S5 W45  72.7% +$62.05",
+        "savedAt": 1795857554514,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mx077xhu-f7frlm"
+      },
+      {
+        "name": "S5 W46  83.3% +$113.11",
+        "savedAt": 1795857804720,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mx07dak0-5p9g0i"
+      },
+      {
+        "name": "S5 W47  83.3% +$19.19",
+        "savedAt": 1795858053288,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mx07imco-rdak9w"
+      },
+      {
+        "name": "S5 W48  76.6% +$11.60",
+        "savedAt": 1795858274334,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mx07ncwu-pb95zl"
+      },
+      {
+        "name": "S6 W45  78.43% +$78.43",
+        "savedAt": 1795894597678,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mx0t9w6m-5fgn4u"
+      },
+      {
+        "name": "S6 W45-49  63.6% +$99.25",
+        "savedAt": 1796465585090,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mxa984w2-e9lsuo"
+      },
+      {
+        "name": "S6 W49  63.6% +$63.14",
+        "savedAt": 1796485502224,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1795855323254
+        },
+        "id": "bp-mxal311s-8ntwzg"
+      },
+      {
+        "name": "S6 W45-49  70.9% +$335.46",
+        "savedAt": 1796491796676,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "0.5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "0.5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 60,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796550983372
+        },
+        "id": "bp-mxaotxvo-7528e3"
+      },
+      {
+        "name": "Profile 9",
+        "savedAt": 1796555530932,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "6"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "7",
+              "lock": "6"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796555502027
+        },
+        "id": "bp-mxbqrzjo-or1uj8"
+      },
+      {
+        "name": "Profile 10",
+        "savedAt": 1796557042336,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "6",
+              "lock": null
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "6",
+              "lock": null
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796555502027
+        },
+        "id": "bp-mxbrodr4-wwano2"
+      },
+      {
+        "name": "Profile 14",
+        "savedAt": 1796562662907,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "6",
+              "lock": "1"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "6",
+              "lock": "1"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796555502027
+        },
+        "id": "bp-mxbv0um3-wc83y2"
+      },
+      {
+        "name": "Profile 15",
+        "savedAt": 1796564600199,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "6",
+              "lock": "5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "6",
+              "lock": "5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796555502027
+        },
+        "id": "bp-mxbw6dfr-h5owwd"
+      },
+      {
+        "name": "Profile 16",
+        "savedAt": 1796565315028,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": null
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": null
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "22:58",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796555502027
+        },
+        "id": "bp-mxbwlp04-ot1o6p"
+      },
+      {
+        "name": "Profile 17",
+        "savedAt": 1796566341206,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "4"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "4"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "23:30",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796555502027
+        },
+        "id": "bp-mxbx7ot2-6ilo7f"
+      },
+      {
+        "name": "Profile 18",
+        "savedAt": 1796567117431,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": null
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": null
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "23:30",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796555502027
+        },
+        "id": "bp-mxbxobqv-gjz2gp"
+      },
+      {
+        "name": "Profile 19",
+        "savedAt": 1796568107206,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "3"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "3"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "23:30",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796555502027
+        },
+        "id": "bp-mxby9jgm-8t55aj"
+      },
+      {
+        "name": "Profile 20",
+        "savedAt": 1796568867893,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "3",
+              "lock": null
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "3",
+              "lock": null
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "23:30",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796572512064
+        },
+        "id": "bp-mxbypuet-3yhwbn"
+      },
+      {
+        "name": "Profile 21",
+        "savedAt": 1796574210824,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "3",
+              "lock": "2"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "3",
+              "lock": "2"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "23:30",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796572512064
+        },
+        "id": "bp-mxc1wd1k-py162v"
+      },
+      {
+        "name": "Profile 22",
+        "savedAt": 1796575076261,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "2",
+              "lock": null
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "2",
+              "lock": null
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "23:30",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796572512064
+        },
+        "id": "bp-mxc2ewth-12240u"
+      },
+      {
+        "name": "Profile 23",
+        "savedAt": 1796575889387,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "6",
+              "lock": "5"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "6",
+              "lock": "5"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "23:30",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796572512064
+        },
+        "id": "bp-mxc2wc8b-w8xesh"
+      },
+      {
+        "name": "Profile 24",
+        "savedAt": 1796579257355,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "3"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "4",
+              "lock": "3"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "23:30",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796572512064
+        },
+        "id": "bp-mxc4wiyz-ghqaxb"
+      },
+      {
+        "name": "Profile 25",
+        "savedAt": 1796579990002,
+        "strategy": {
+          "ruleSets": {
+            "buy": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Buy",
+                    "op": "gte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Buy",
+                    "op": "lte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "gte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "gt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            },
+            "sell": {
+              "ruleGroups": {
+                "short": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "short.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "short.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "short.volume",
+                    "op": "gt",
+                    "right": "50",
+                    "enabled": false
+                  }
+                ],
+                "medium": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "medium.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "medium.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "long": [
+                  {
+                    "left": "Sell",
+                    "op": "lte",
+                    "right": "long.avg",
+                    "enabled": true
+                  },
+                  {
+                    "left": "long.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": true
+                  }
+                ],
+                "other": [
+                  {
+                    "left": "Sell",
+                    "op": "gte",
+                    "right": "dayStart",
+                    "enabled": true
+                  },
+                  {
+                    "left": "now.trend",
+                    "op": "lte",
+                    "right": "flat",
+                    "enabled": false
+                  },
+                  {
+                    "left": "now.sentiment",
+                    "op": "lt",
+                    "right": "Neutral",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dealSize": "0.5",
+              "takeProfit": "2",
+              "stopLoss": "8",
+              "tpSlMode": "value"
+            }
+          },
+          "dynamicSl": {
+            "buy": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "4"
+            },
+            "sell": {
+              "enabled": true,
+              "trigger": "5",
+              "lock": "4"
+            }
+          },
+          "probeShortMinutes": 4,
+          "probeMediumMinutes": 40,
+          "probeLongMinutes": 240
+        },
+        "engineControls": {
+          "stopAfterConsecutiveLosses": 2,
+          "pauseOnLossSecondsBuy": 60,
+          "pauseOnLossSecondsSell": 60,
+          "maxParallelDeals": 1,
+          "requireProbeWarmup": true,
+          "scheduleStartTime": "06:00",
+          "scheduleStopTime": "20:00",
+          "scheduleRepeatDaily": true,
+          "forcedCloseTime": "23:30",
+          "maxRunDays": 6,
+          "scheduleTimezone": "Europe/Stockholm",
+          "scheduleActiveDate": ""
+        },
+        "backtestMarketSnapshot": {
+          "is24_7": false,
+          "dealingWeekLondon": [
+            null,
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            {
+              "openMin": 480,
+              "closeMin": 1319
+            },
+            null
+          ],
+          "dealingScheduleSource": "default",
+          "dealingSnapshotAt": 1796572512064
+        },
+        "id": "bp-mxc5c8aa-ej92bj"
+      }
+    ],
+    "CS.D.BCHUSD.CFE.IP": [],
+    "CS.D.CFDSILVER.CFM.IP": [],
+    "EH.D.SHBBSS.CASH.IP": []
+  }
+}

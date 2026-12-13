@@ -31,6 +31,9 @@ function applyMarketDetails(data) {
   state.is24_7Market = !!(data && data.is24_7);
   state.dealingWeekLondon = data && data.dealingWeekLondon ? data.dealingWeekLondon : null;
   state.dealingScheduleSource = data && data.dealingScheduleSource ? data.dealingScheduleSource : null;
+  if (data && data.marketScheduleTimezone) state.marketScheduleTimezone = data.marketScheduleTimezone;
+  if (data && data.marketScheduleTimezoneSource != null) state.marketScheduleTimezoneSource = data.marketScheduleTimezoneSource;
+  if (data && data.marketScheduleTimezoneReason != null) state.marketScheduleTimezoneReason = data.marketScheduleTimezoneReason;
   state.clientSentiment = data && data.clientSentiment ? data.clientSentiment : null;
   var el = document.getElementById('marketClosesAt');
   if (el) {

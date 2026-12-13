@@ -86,7 +86,7 @@ import {
   isWeekdayInTimezone,
   type ScheduleWindowConfig,
 } from '../services/rulesBacktest';
-import { isDealingOpenLondon, isWeekdayLondon } from '../services/dealingSchedule';
+import { isDealingOpenLondon, isWeekdayLondon, resolveMarketScheduleTimezone } from '../services/dealingSchedule';
 import {
   clearDynamicStopLossTracking,
   getDynamicStopLossStatuses,
@@ -1407,8 +1407,17 @@ export function registerSocketHandlers(io: Server): void {
           dealingScheduleSource = 'default';
         }
       }
+      const instTz = getInstrumentSettings(epic)?.tradingRulesScheduleTimezone;
+      const scheduleTzInfo = resolveMarketScheduleTimezone(epic, {
+        savedInstrumentTz: instTz,
+        is24_7: trading.is24_7,
+        dealingScheduleSource: dealingScheduleSource ?? undefined,
+      });
       const payload = {
         epic,
+        marketScheduleTimezone: scheduleTzInfo.timezone,
+        marketScheduleTimezoneSource: scheduleTzInfo.source,
+        marketScheduleTimezoneReason: scheduleTzInfo.reason,
         minDealSize: market?.minDealSize ?? null,
         currencyCode: market?.currencyCode ?? null,
         contractSize: market?.contractSize ?? null,
@@ -1436,8 +1445,12 @@ export function registerSocketHandlers(io: Server): void {
       lastClientSentimentByEpic[epic] = null;
       const msg = err instanceof Error ? err.message : String(err);
       io.emit('log', 'Market details: failed for ' + epic + ' – ' + msg);
+      const scheduleTzFallback = resolveMarketScheduleTimezone(epic, { is24_7: false, dealingScheduleSource: 'default' });
       const empty = {
         epic,
+        marketScheduleTimezone: scheduleTzFallback.timezone,
+        marketScheduleTimezoneSource: scheduleTzFallback.source,
+        marketScheduleTimezoneReason: scheduleTzFallback.reason,
         minDealSize: null,
         currencyCode: null,
         contractSize: null,
@@ -1475,6 +1488,9 @@ export function registerSocketHandlers(io: Server): void {
       is24_7: false,
       dealingWeekLondon: null,
       dealingScheduleSource: null,
+      marketScheduleTimezone: 'Europe/London',
+      marketScheduleTimezoneSource: 'default',
+      marketScheduleTimezoneReason: '',
       dayStartBuy: null,
       clientSentiment: null,
     });

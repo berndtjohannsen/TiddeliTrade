@@ -142,6 +142,75 @@ export class DealingOpenLookup {
   }
 }
 
+export type MarketScheduleTimezoneSource = 'saved' | 'ig' | 'epic' | 'default';
+
+export interface MarketScheduleTimezoneInfo {
+  /** IANA timezone for interpreting HH:MM schedule fields for this instrument. */
+  timezone: string;
+  source: MarketScheduleTimezoneSource;
+  /** Short UI copy explaining why this zone was chosen. */
+  reason: string;
+}
+
+/**
+ * Optional epic heuristics when dealing data is not London-based (future / non-IG).
+ * IG UK openTime/closeTime are Europe/London wall clock — see dealingWeekFromMarketTimes.
+ */
+export function inferScheduleTimezoneFromEpic(epic: string): string | null {
+  const e = epic.toUpperCase();
+  if (/DAX|GER30|FDAX|DE30|GERMAN/.test(e)) return 'Europe/Berlin';
+  if (/AU200|ASX|AUS200/.test(e)) return 'Australia/Sydney';
+  if (/JP225|NIKKEI|JAP225|J225/.test(e)) return 'Asia/Tokyo';
+  if (/HKG|HSI|HANG/.test(e)) return 'Asia/Hong_Kong';
+  // US names on IG UK still typically use London dealing times from marketTimes — fall through to IG default.
+  return null;
+}
+
+/**
+ * Resolve which timezone HH:MM fields use for an instrument (market clock, not user local).
+ */
+export function resolveMarketScheduleTimezone(
+  epic: string,
+  opts?: {
+    savedInstrumentTz?: string | null;
+    is24_7?: boolean;
+    dealingScheduleSource?: 'ig' | 'default' | null;
+  }
+): MarketScheduleTimezoneInfo {
+  const saved = opts?.savedInstrumentTz?.trim();
+  if (saved) {
+    return {
+      timezone: saved,
+      source: 'saved',
+      reason: 'Saved on this instrument in settings.',
+    };
+  }
+  const epicTz = epic ? inferScheduleTimezoneFromEpic(epic) : null;
+  if (epicTz) {
+    return {
+      timezone: epicTz,
+      source: 'epic',
+      reason: 'Inferred from instrument code (market region).',
+    };
+  }
+  if (opts?.is24_7) {
+    return {
+      timezone: 'Europe/London',
+      source: 'default',
+      reason: '24/7 market — optional limits default to London unless you save another zone on the instrument.',
+    };
+  }
+  const igNote =
+    opts?.dealingScheduleSource === 'ig'
+      ? 'From IG dealing hours for this market (London clock).'
+      : 'Default London dealing clock (IG UK indices).';
+  return {
+    timezone: 'Europe/London',
+    source: opts?.dealingScheduleSource === 'ig' ? 'ig' : 'default',
+    reason: igNote,
+  };
+}
+
 /** Non-24/7: IG schedule or default Mon–Fri UK hours. 24/7: null (always open). */
 export function resolveDealingWeekForProbes(
   is24_7: boolean,

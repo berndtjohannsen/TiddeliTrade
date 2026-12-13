@@ -9,6 +9,7 @@ import {
   getDynamicSlScopeConfigIssue,
   manualDynamicTpConfigPayload,
   syncDynamicTpUi,
+  onDynamicSlFieldsEdited,
   updateDynamicTpStatusDisplay
 } from './dynamicTpUi.js';
 
@@ -462,6 +463,7 @@ export function initOrder(socket, state, log) {
         saveOrderSettings();
       });
       el.addEventListener('input', function () {
+        onDynamicSlFieldsEdited('order');
         syncDynamicTpUi('order');
         saveOrderSettings();
       });

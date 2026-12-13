@@ -456,7 +456,9 @@ function formatProfileDate(ts) {
 
 var PROFILE_APPLY_BLOCKED_MSG = 'Stop rules before loading a profile.';
 var PROFILE_DIRTY_BLOCKED_MSG =
-  'Rules differ from the saved profile. Update it, save as new, or revert before switching.';
+  'Rules differ from the saved profile. Save as new, update (if no test runs), or revert before switching.';
+var PROFILE_DIRTY_MSG_NO_RUNS =
+  'Rules differ from the saved profile — update, save as new, or revert before switching, starting rules, or running Analyse.';
 var PROFILE_REQUIRED_FOR_RUN_MSG =
   'Save or load a trade profile first (not Custom). Use Save as new… or pick a profile from the list.';
 
@@ -644,13 +646,37 @@ export function initBacktestProfiles(opts) {
     };
   }
 
+  /** Reload saved profiles for this epic from server (avoids stale in-memory name vs list). */
+  function reloadProfilesForEpicFromConfig(epic) {
+    if (!epic) return Promise.resolve();
+    return fetch('/api/config')
+      .then(function (r) {
+        return r.json();
+      })
+      .then(function (cfg) {
+        var inst = (cfg.ui && cfg.ui.instruments && cfg.ui.instruments[epic]) || {};
+        if (Array.isArray(inst.strategyProfiles)) {
+          profilesByEpic[epic] = inst.strategyProfiles.slice();
+        }
+      })
+      .catch(function () {
+        /* keep in-memory list if fetch fails */
+      });
+  }
+
   function exportProfileToFile(profile, epic) {
     if (!profile || !epic) return Promise.reject(new Error('Nothing to export'));
     return resolveAppVersion().then(function (appVersion) {
       var meta = buildExportMeta(epic);
       meta.appVersion = appVersion;
+      var displayName = String(profile.name || '').trim() || 'profile';
       var envelope = buildPersonalExportEnvelope(profile, meta);
-      downloadProfileExport(envelope, profileExportFilename(profile.name));
+      if (envelope.profile) {
+        envelope.profile.name = displayName;
+      }
+      var filename = profileExportFilename(displayName);
+      downloadProfileExport(envelope, filename);
+      return { name: displayName, filename: filename };
     });
   }
 
@@ -667,8 +693,8 @@ export function initBacktestProfiles(opts) {
     if (tradeExportBtn) {
       tradeExportBtn.disabled = !hasProfile;
       tradeExportBtn.title = hasProfile
-        ? 'Export Trade profile (.tiddeli-profile.json) — no test runs or recordings'
-        : 'Click a saved profile in the list first';
+        ? 'Export the loaded profile (highlighted row) — saved rules on disk, not unsaved Trade edits'
+        : 'Load a saved profile (highlighted row) first, or use ↓ on a row to export without loading';
     }
   }
 
@@ -704,9 +730,33 @@ export function initBacktestProfiles(opts) {
   function exportResolvedProfile(epic) {
     var profile = resolveProfileForExport(epic);
     if (!profile) {
-      return Promise.reject(new Error('No Trade profile selected — click one in the Saved Trade profiles list'));
+      return Promise.reject(new Error('No Trade profile loaded — click one in the Saved Trade profiles list'));
     }
-    return exportProfileToFile(profile, epic);
+    return exportProfileById(epic, profile.id);
+  }
+
+  /** Export a specific saved profile by id (does not load it onto Trade). */
+  function exportProfileById(epic, profileId, listLabel) {
+    if (!epic || !profileId) {
+      return Promise.reject(new Error('Nothing to export'));
+    }
+    return reloadProfilesForEpicFromConfig(epic).then(function () {
+      var profile = findProfile(epic, profileId);
+      if (!profile) {
+        return Promise.reject(new Error('Profile not found — refresh the list'));
+      }
+      return exportProfileToFile(profile, epic).then(function (info) {
+        var msg =
+          'Exported "' +
+          info.name +
+          '" as ' +
+          info.filename;
+        if (listLabel && listLabel !== info.name) {
+          msg += ' (list showed "' + listLabel + '")';
+        }
+        notifyProfileUser(msg);
+      });
+    });
   }
 
   function setSaveError(msg) {
@@ -1179,13 +1229,60 @@ export function initBacktestProfiles(opts) {
     return { allowed: true, message: '' };
   }
 
+  /** True when in-place update is allowed (no attached Research test runs). */
+  function activeProfileBlocksInPlaceUpdate(epic) {
+    epic = epic || getEpic();
+    var activeId = getActiveTradeProfileId(epic);
+    if (!activeId) return false;
+    return runsForProfile(epic, activeId).length > 0;
+  }
+
+  function dirtyStateMessage(epic) {
+    epic = epic || getEpic();
+    var activeId = getActiveTradeProfileId(epic);
+    var runCount = activeId ? runsForProfile(epic, activeId).length : 0;
+    if (runCount > 0) {
+      var p = activeId ? findProfile(epic, activeId) : null;
+      var label = p && p.name ? '"' + p.name + '"' : 'this profile';
+      return (
+        'Rules differ from ' +
+        label +
+        '. It has ' +
+        runCount +
+        ' saved test run' +
+        (runCount === 1 ? '' : 's') +
+        ' — use Save as new… (choose a new name) or Revert. Update profile is disabled while runs are attached.'
+      );
+    }
+    return PROFILE_DIRTY_MSG_NO_RUNS;
+  }
+
+  function suggestedNameForSaveAsNew(epic) {
+    epic = epic || getEpic();
+    var activeId = getActiveTradeProfileId(epic);
+    var profile = activeId ? findProfile(epic, activeId) : null;
+    if (profile && profile.name && isActiveProfileDirty(epic) && activeProfileBlocksInPlaceUpdate(epic)) {
+      return suggestUniqueProfileName(String(profile.name).trim() + ' v2', epic);
+    }
+    return defaultProfileDisplayName(epic);
+  }
+
   function syncTradeProfileDirtyUi(epic) {
     epic = epic || getEpic();
     var dirty = isActiveProfileDirty(epic);
-    if (tradeDirtyMsgEl) tradeDirtyMsgEl.classList.toggle('hidden', !dirty);
+    var updateBlockedByRuns = dirty && activeProfileBlocksInPlaceUpdate(epic);
+    if (tradeDirtyMsgEl) {
+      tradeDirtyMsgEl.classList.toggle('hidden', !dirty);
+      if (dirty) tradeDirtyMsgEl.textContent = dirtyStateMessage(epic);
+    }
     if (tradeUpdateBtn) {
-      tradeUpdateBtn.classList.toggle('hidden', !dirty);
-      tradeUpdateBtn.disabled = !dirty || !getActiveTradeProfileId(epic);
+      tradeUpdateBtn.classList.toggle('hidden', !dirty || updateBlockedByRuns);
+      tradeUpdateBtn.disabled = !dirty || !getActiveTradeProfileId(epic) || updateBlockedByRuns;
+    }
+    if (tradeSaveBtn && dirty) {
+      tradeSaveBtn.title = updateBlockedByRuns
+        ? 'Required when the loaded profile has test runs — save under a new name to keep history'
+        : 'Save current rules, probes, and engine settings as a new named profile (no backtest required)';
     }
     if (tradeRevertBtn) {
       tradeRevertBtn.classList.toggle('hidden', !dirty);
@@ -1840,6 +1937,13 @@ export function initBacktestProfiles(opts) {
           '</span>' +
           subHtml +
           '</button>' +
+          '<button type="button" class="shrink-0 px-1 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 opacity-70 group-hover:opacity-100" data-profile-export="' +
+          escapeHtml(p.id) +
+          '" data-profile-export-name="' +
+          escapeHtml(p.name || '') +
+          '" title="Export “' +
+          escapeHtml(p.name || 'profile') +
+          '” (.tiddeli-profile.json) — does not change what is loaded on Trade">↓</button>' +
           '<button type="button" class="shrink-0 px-1 py-0.5 rounded text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 opacity-70 group-hover:opacity-100" data-profile-rename="' +
           escapeHtml(p.id) +
           '" title="Rename Trade profile">✎</button>' +
@@ -1990,6 +2094,20 @@ export function initBacktestProfiles(opts) {
     if (!id) return Promise.reject(new Error('No active trade profile'));
     var profile = findProfile(epic, id);
     if (!profile) return Promise.reject(new Error('Profile not found'));
+    var attachedRuns = runsForProfile(epic, id).length;
+    if (attachedRuns > 0) {
+      return Promise.reject(
+        new Error(
+          'Profile "' +
+            profile.name +
+            '" has ' +
+            attachedRuns +
+            ' saved test run' +
+            (attachedRuns === 1 ? '' : 's') +
+            '. Use Save as new… with a new name instead of updating in place.'
+        )
+      );
+    }
     var strategy = captureBacktestStrategySnapshot();
     var engineControls = captureEngineControlsSnapshot();
     var profiles = getProfilesForEpic(epic).slice();
@@ -2128,6 +2246,7 @@ export function initBacktestProfiles(opts) {
         activeTestRunByEpic[epic] = runId;
         return persistActiveTestRunId(epic, runId).then(function () {
           renderRunsList(epic);
+          syncTradeProfileDirtyUi(epic);
           return findRun(epic, runId);
         });
       });
@@ -2231,6 +2350,10 @@ export function initBacktestProfiles(opts) {
           setActiveLabelForEpic(epic);
         });
       }
+    }).then(function () {
+      renderRunsList(epic);
+      renderList(epic);
+      syncTradeProfileDirtyUi(epic);
     });
   }
 
@@ -2426,10 +2549,13 @@ export function initBacktestProfiles(opts) {
           'No profile selected for test runs. After OK you can save rules + this run as a new profile (e.g. Profile N).'
       };
     }
-    var dirtyNote =
-      targetId === getActiveTradeProfileId(epic) && isActiveProfileDirty(epic)
-        ? ' Note: Trade rules differ from the saved profile — consider Update profile so the name matches what you tested.'
-        : '';
+    var dirtyNote = '';
+    if (targetId === getActiveTradeProfileId(epic) && isActiveProfileDirty(epic)) {
+      dirtyNote =
+        runsForProfile(epic, profile.id).length > 0
+          ? ' Note: Trade rules differ — use Save as new… so test runs stay tied to the previous saved rules.'
+          : ' Note: Trade rules differ from the saved profile — consider Update profile so the name matches what you tested.';
+    }
     var analyseOptions = captureAnalyseOptionsFromDom(epic);
     var runLabel = formatTestRunName(profile.name, analyseOptions, report, normalized);
     var key = daySetKey(analyseOptions, normalized);
@@ -2539,11 +2665,16 @@ export function initBacktestProfiles(opts) {
       return;
     }
     var epic = getEpic();
+    var intro =
+      'Save current rules, probes, and engine settings as a Trade profile (no test run unless you analysed first).';
+    if (activeProfileBlocksInPlaceUpdate(epic) && isActiveProfileDirty(epic)) {
+      intro =
+        'The loaded profile already has saved test runs — pick a new name below. The old profile and its runs stay unchanged.';
+    }
     showSaveModal({
       epic: epic,
-      suggestedName: epic ? defaultProfileDisplayName(epic) : '',
-      intro:
-        'Save current rules, probes, and engine settings as a Trade profile (no test run unless you analysed first).'
+      suggestedName: epic ? suggestedNameForSaveAsNew(epic) : '',
+      intro: intro
     });
   }
 
@@ -2556,14 +2687,14 @@ export function initBacktestProfiles(opts) {
       var activeId = getActiveTradeProfileId(epic);
       var profile = activeId ? findProfile(epic, activeId) : null;
       if (!profile) return;
-      var runCount = runsForProfile(epic, activeId).length;
+      if (runsForProfile(epic, activeId).length > 0) {
+        if (profilesLog) profilesLog(dirtyStateMessage(epic));
+        return;
+      }
       var confirmMsg =
         'Overwrite saved profile "' +
         profile.name +
-        '" with your current rules and engine settings?\n\nThe previous saved strategy will be replaced' +
-        (runCount > 0
-          ? ' (attached test runs are kept, but they were created against the old saved rules).'
-          : '.');
+        '" with your current rules and engine settings?\n\nThe previous saved strategy will be replaced.';
       if (typeof window !== 'undefined' && window.confirm && !window.confirm(confirmMsg)) return;
       tradeUpdateBtn.disabled = true;
       updateActiveProfileInPlace(epic)
@@ -2614,6 +2745,23 @@ export function initBacktestProfiles(opts) {
       if (!renameId && t.closest) {
         var renameBtn = t.closest('[data-profile-rename]');
         if (renameBtn) renameId = renameBtn.getAttribute('data-profile-rename');
+      }
+      var exportId = t.getAttribute('data-profile-export');
+      if (!exportId && t.closest) {
+        var exportBtn = t.closest('[data-profile-export]');
+        if (exportBtn) exportId = exportBtn.getAttribute('data-profile-export');
+      }
+      if (exportId) {
+        e.preventDefault();
+        e.stopPropagation();
+        var exportBtnResearch = t.closest ? t.closest('[data-profile-export]') : null;
+        var listLabelResearch = exportBtnResearch
+          ? exportBtnResearch.getAttribute('data-profile-export-name')
+          : null;
+        exportProfileById(epic, exportId, listLabelResearch).catch(function (err) {
+          notifyProfileUser(err && err.message ? err.message : 'Export failed');
+        });
+        return;
       }
       if (renameId) {
         var profileToRename = findProfile(epic, renameId);
@@ -2825,6 +2973,21 @@ export function initBacktestProfiles(opts) {
       }
       if (t.getAttribute('data-profile-custom') || (t.closest && t.closest('[data-profile-custom]'))) {
         clearTradeProfileSelection(epic);
+        return;
+      }
+      var exportId = t.getAttribute('data-profile-export');
+      if (!exportId && t.closest) {
+        var exportBtn = t.closest('[data-profile-export]');
+        if (exportBtn) exportId = exportBtn.getAttribute('data-profile-export');
+      }
+      if (exportId) {
+        e.preventDefault();
+        e.stopPropagation();
+        var exportBtnTrade = t.closest ? t.closest('[data-profile-export]') : null;
+        var listLabelTrade = exportBtnTrade ? exportBtnTrade.getAttribute('data-profile-export-name') : null;
+        exportProfileById(epic, exportId, listLabelTrade).catch(function (err) {
+          notifyProfileUser(err && err.message ? err.message : 'Export failed');
+        });
         return;
       }
       if (renameId) {

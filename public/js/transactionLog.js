@@ -26,6 +26,29 @@ function txIsOpen(tx) {
   return tx && tx.type === 'open';
 }
 
+/** Sort key for the Time column (ISO timestamp on each row). */
+function txTimestampMs(tx) {
+  var t = Date.parse(tx && tx.timestamp);
+  return isNaN(t) ? 0 : t;
+}
+
+/** Oldest-first or newest-first by event time; stable when times tie. */
+function sortTransactionsByTime(transactions, newestFirst) {
+  return transactions
+    .map(function (tx, index) {
+      return { tx: tx, index: index };
+    })
+    .sort(function (a, b) {
+      var da = txTimestampMs(a.tx);
+      var db = txTimestampMs(b.tx);
+      if (da !== db) return newestFirst ? db - da : da - db;
+      return a.index - b.index;
+    })
+    .map(function (row) {
+      return row.tx;
+    });
+}
+
 /**
  * Assign round-trip numbers in log order (oldest deal id first).
  * @param {object[]} transactions chronological (oldest first)
@@ -214,8 +237,9 @@ export function summarizeDealsLogNetPl(transactions) {
 
 export function buildTransactionLogView(transactions) {
   var chronological = Array.isArray(transactions) ? transactions.slice() : [];
-  var dealMeta = buildDealPairMeta(chronological);
-  var list = chronological.slice().reverse();
+  var oldestFirst = sortTransactionsByTime(chronological, false);
+  var dealMeta = buildDealPairMeta(oldestFirst);
+  var list = sortTransactionsByTime(chronological, true);
   var listHtml;
   if (list.length === 0) {
     listHtml = '<p class="text-slate-500 text-xs py-2">No transactions</p>';
@@ -245,12 +269,113 @@ function notifyTransactionsUpdated(transactions, view) {
   );
 }
 
+/** Drag bottom-right grip to resize the deals log modal; size is saved in Settings config. */
+function wireTransactionLogPanelResize() {
+  var panel = document.getElementById('transactionLogPanel');
+  var grip = document.getElementById('transactionLogResizeGrip');
+  if (!panel || !grip) return;
+
+  var minW = 480;
+  var minH = 240;
+  function maxW() {
+    return Math.max(minW, window.innerWidth - 32);
+  }
+  function maxH() {
+    return Math.max(minH, window.innerHeight - 32);
+  }
+  function clampSize(w, h) {
+    return {
+      w: Math.min(maxW(), Math.max(minW, Math.round(w))),
+      h: Math.min(maxH(), Math.max(minH, Math.round(h)))
+    };
+  }
+  function applySize(w, h) {
+    var c = clampSize(w, h);
+    panel.style.width = c.w + 'px';
+    panel.style.height = c.h + 'px';
+    return c;
+  }
+  function saveSize(w, h) {
+    fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ui: { transactionLogPanelWidth: w, transactionLogPanelHeight: h }
+      })
+    }).catch(function () {});
+  }
+
+  var defaultW = Math.min(640, maxW());
+  var defaultH = 400;
+  fetch('/api/config')
+    .then(function (r) {
+      return r.json();
+    })
+    .then(function (cfg) {
+      var ui = cfg && cfg.ui ? cfg.ui : {};
+      var w = typeof ui.transactionLogPanelWidth === 'number' ? ui.transactionLogPanelWidth : defaultW;
+      var h = typeof ui.transactionLogPanelHeight === 'number' ? ui.transactionLogPanelHeight : defaultH;
+      applySize(w, h);
+    })
+    .catch(function () {
+      applySize(defaultW, defaultH);
+    });
+
+  var resizing = false;
+  var activePointer = null;
+  var startX = 0;
+  var startY = 0;
+  var startW = 0;
+  var startH = 0;
+
+  function onMove(e) {
+    if (!resizing || e.pointerId !== activePointer) return;
+    applySize(startW + (e.clientX - startX), startH + (e.clientY - startY));
+  }
+  function onEnd(e) {
+    if (!resizing) return;
+    if (e && e.pointerId != null && activePointer != null && e.pointerId !== activePointer) return;
+    resizing = false;
+    activePointer = null;
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onEnd);
+    document.removeEventListener('pointercancel', onEnd);
+    var w = panel.offsetWidth;
+    var h = panel.offsetHeight;
+    saveSize(w, h);
+  }
+
+  grip.addEventListener('pointerdown', function (e) {
+    if (e.button != null && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    resizing = true;
+    activePointer = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    startW = panel.offsetWidth;
+    startH = panel.offsetHeight;
+    if (grip.setPointerCapture) {
+      try {
+        grip.setPointerCapture(e.pointerId);
+      } catch (err) {
+        /* ignore */
+      }
+    }
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onEnd);
+    document.addEventListener('pointercancel', onEnd);
+  });
+}
+
 export function initTransactionLog(socket) {
   var listEl = document.getElementById('transactionLogList');
   var totalEl = document.getElementById('transactionLogTotal');
   var resetBtn = document.getElementById('transactionLogReset');
   var openBtn = document.getElementById('openTransactionLogBtn');
   var lastTransactions = [];
+
+  wireTransactionLogPanelResize();
 
   function dealsPopoutPayload() {
     return { transactions: lastTransactions.slice() };
