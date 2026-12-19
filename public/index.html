@@ -16,13 +16,18 @@
     </div>
   </div>
   <header class="flex items-center justify-between gap-4 px-4 py-3 bg-slate-900 border-b border-slate-800">
-    <div class="flex items-center gap-3 flex-wrap">
-      <button type="button" id="homeBtn" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors" data-tooltip="Return to Home — choose Trade or Research">Home</button>
-      <span class="text-sm font-semibold text-slate-400" id="version">TiddeliTrade ver: —</span>
-      <span id="profileBadge" class="profile-indicator profile-indicator--demo hidden" aria-label="Demo account">Demo</span>
-      <nav id="appNav" class="hidden flex items-center gap-1 rounded-lg bg-slate-800/80 p-0.5 border border-slate-700/80" role="tablist" aria-label="Workspace">
-        <button type="button" id="appNavTrade" role="tab" aria-selected="true" data-tooltip="Live trading: probes, rules engines, deals, positions" class="inline-flex items-center gap-1.5">Trade<span id="appNavTradeRulesBadge" class="hidden px-1 py-0.5 rounded text-[9px] font-bold bg-amber-500 text-amber-950 leading-none" title="Rules trading session active">AUTO</span></button>
-        <button type="button" id="appNavResearch" role="tab" aria-selected="false" data-tooltip="Record prices and run simulated backtests (no IG orders)">Research</button>
+    <div class="flex items-center gap-3 flex-wrap min-w-0">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-sm font-semibold text-slate-400" id="version">TiddeliTrade ver: —</span>
+        <span id="profileBadge" class="profile-indicator profile-indicator--demo hidden" aria-label="Practice (demo) account">DEMO</span>
+      </div>
+      <nav id="appNav" class="app-workspace-nav hidden" role="navigation" aria-label="Workspace">
+        <button type="button" id="appNavHome" class="app-workspace-nav-home" data-tooltip="Return to Home — instrument, connect, switch workspace">Home</button>
+        <span class="app-workspace-nav-divider" aria-hidden="true"></span>
+        <div class="app-workspace-nav-views" role="tablist" aria-label="Trade or Research">
+          <button type="button" id="appNavTrade" role="tab" aria-selected="true" data-tooltip="Live trading: probes, rules engines, deals, positions" class="inline-flex items-center gap-1.5">Trade<span id="appNavTradeRulesBadge" class="hidden px-1 py-0.5 rounded text-[9px] font-bold bg-amber-500 text-amber-950 leading-none" title="Rules trading session active">AUTO</span></button>
+          <button type="button" id="appNavResearch" role="tab" aria-selected="false" data-tooltip="Record prices and run simulated backtests (no IG orders)">Research</button>
+        </div>
       </nav>
     </div>
     <div class="flex flex-col gap-1 flex-1 justify-center max-w-md min-w-0">
@@ -39,7 +44,7 @@
       <button type="button" data-log-popout="deals" class="hidden px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-500 text-xs font-medium transition-colors" title="Pop out deals log" aria-label="Pop out deals log">↗</button>
       <button type="button" id="openRecordingLogBtn" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition-colors" data-tooltip="Recorded price samples and research messages">Recording log</button>
       <button type="button" data-log-popout="recording" class="hidden px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-500 text-xs font-medium transition-colors" title="Pop out recording log" aria-label="Pop out recording log">↗</button>
-      <span class="text-sm text-slate-500" id="status">Status: Ready</span>
+      <span class="text-sm text-slate-500" id="status" data-tooltip="IG login and live price stream — not rules engine">Not logged in</span>
       <span id="accountInfo" class="text-sm text-slate-500 hidden"></span>
       <span class="text-slate-600">|</span>
       <span class="text-slate-500 text-xs" data-tooltip="TRADEABLE=open, CLOSED=closed, EDIT=closed but can edit stops/limits, AUCTION=auction, SUSPENDED=suspended, OFFLINE=offline">Market state</span>
@@ -508,14 +513,9 @@
             <div id="tradeSessionStatusHeading" class="trade-session-status-heading">
               <span id="tradeSessionStatusDot" class="trade-session-status-dot trade-session-status-dot--idle" aria-hidden="true"></span>
               <h2 class="trade-session-status-title">Overview</h2>
-              <span id="tradeOverviewProfileBadge" class="profile-indicator profile-indicator--demo" aria-label="Demo account">Demo</span>
             </div>
             <div class="trade-overview-session-actions">
               <button type="button" id="tradingRulesToggle" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors bg-emerald-600 hover:bg-emerald-500 text-white shrink-0" title="Start automated rules trading (manual Deal/Order disabled while running)">Start rules</button>
-              <div id="tradeSessionRulesInline" class="trade-overview-rules-inline">
-                <span id="tradeSessionRulesLabel" class="trade-overview-rules-label trade-overview-rules-label--stopped">Rules Stop</span>
-                <span id="tradeSessionRulesText" class="trade-overview-rules-detail">Manual trading available</span>
-              </div>
             </div>
           </div>
         </div>
@@ -533,7 +533,7 @@
             </div>
           </div>
           <div class="trade-session-status-block">
-            <span class="trade-session-status-block-label" data-tooltip="Notional exposure at entry (size × entry × contract) — matches Positions panel">Position value</span>
+            <span class="trade-session-status-block-label" data-tooltip="Unrealised P/L if all open positions were closed at current bid/offer">Net if closed</span>
             <div class="trade-session-status-block-body">
               <span id="tradeOverviewPositionValue" class="trade-session-status-value font-mono trade-session-status-value--stopped">—</span>
               <span id="tradeOverviewPositionValueDetail" class="trade-session-status-detail">—</span>
@@ -681,9 +681,9 @@
       <section id="tradingRulesCommonPanel" class="trade-layout-rules-common bg-slate-900 border border-slate-800 rounded-xl p-4 min-w-0 w-full hidden">
         <div class="mb-2">
           <h3 class="text-sm font-semibold text-slate-300" data-tooltip="Shared engine settings for BUY and SELL rules">Rules engine</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">Configure schedules, profiles, and limits. Start and stop rules from Overview above.</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Configure schedules, profiles, and limits. Engine run/stop is only on Overview — status below updates while rules run.</p>
         </div>
-        <p id="tradingRulesEngineStatus" class="text-xs text-slate-500 mb-2" data-tooltip="Running = rules engine evaluates conditions and can place deals. Stopped = manual trading only.">Rules trading: Stopped • BUY: off • SELL: off</p>
+        <p id="tradingRulesEngineStatus" class="hidden text-xs text-slate-500 mb-2" aria-hidden="true" data-tooltip="BUY/SELL arm state and schedule hints while the rules engine is running (overview shows the main status).">—</p>
         <div id="tradeProfilesSection" class="mb-2 flex flex-col gap-1.5 text-xs border border-emerald-700/40 rounded-lg p-2 bg-slate-900/60">
           <p id="tradeProfileActiveSummary" class="text-[11px] text-emerald-300/90 font-medium font-mono truncate" data-tooltip="Active Trade profile — click a row below to change">Trade profiles · Custom (not linked to a saved profile)</p>
           <div class="flex flex-wrap items-center gap-2">
@@ -730,12 +730,12 @@
               <span class="text-slate-500 text-xs shrink-0">losses in a row</span>
             </div>
           </div>
-          <div id="tradingRulesMarketTimeBanner" class="w-full pt-1 border-t border-slate-800 text-xs text-slate-400 leading-relaxed" data-tooltip="Trading schedule times follow the selected market clock (from IG), not your PC timezone. Loss-streak stop uses your local calendar day.">
+          <div id="tradingRulesMarketTimeBanner" class="w-full pt-1 border-t border-slate-800 text-xs text-slate-400 leading-relaxed" data-tooltip="Schedule fields use the IG market clock for this instrument. Grey echoes show Central European Time (CET/CEST). Loss-streak stop uses your computer calendar day.">
             <span class="text-slate-500">Market clock:</span>
             <span id="tradingRulesMarketTimeBannerBody" class="text-slate-300">—</span>
           </div>
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
-            <span class="text-slate-500 text-xs shrink-0" data-tooltip="Market dealing clock — when the rules engine may open new deals (same zone as IG session for this instrument). Not your PC timezone. Leave blank for no limit.">Active from</span>
+            <span class="text-slate-500 text-xs shrink-0" data-tooltip="Market dealing clock — when the rules engine may open new deals (IG session for this instrument). Echo beside the field is CET/CEST. Leave blank for no limit.">Active from</span>
             <input type="time" id="tradingRulesScheduleStart" class="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono text-xs disabled:opacity-50 disabled:cursor-not-allowed" data-tooltip="Earliest time to open new deals in the market clock below. Blank = no start limit.">
             <span id="tradingRulesScheduleStartLocalEcho" class="text-slate-500 text-xs font-mono hidden" aria-hidden="true"></span>
             <span class="text-slate-500 text-xs shrink-0">to</span>
@@ -1247,9 +1247,12 @@
           <div id="onboardingMode" class="hidden w-full space-y-4 text-center">
             <p id="modeStatus" class="text-sm text-slate-500 hidden"></p>
             <p id="onboardingModeConnectHint" class="text-sm text-slate-500">Connect to IG above to continue.</p>
-            <div id="onboardingModeActions" class="hidden flex flex-col sm:flex-row gap-3 justify-center">
-              <button type="button" id="onboardingChooseTrade" class="flex-1 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors" data-tooltip="Live trading: probes, rules, deals, positions">Trade</button>
-              <button type="button" id="onboardingChooseResearch" class="flex-1 px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-colors" data-tooltip="Record prices and run simulated backtests">Research</button>
+            <div id="onboardingModeActions" class="hidden w-full space-y-2">
+              <p class="text-xs font-medium uppercase tracking-wide text-slate-500 text-center">Open workspace</p>
+              <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button type="button" id="onboardingChooseTrade" class="flex-1 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors" data-tooltip="Live trading: probes, rules, deals, positions">Trade</button>
+                <button type="button" id="onboardingChooseResearch" class="flex-1 px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-colors" data-tooltip="Record prices and run simulated backtests">Research</button>
+              </div>
             </div>
           </div>
 
