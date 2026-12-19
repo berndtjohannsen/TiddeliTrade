@@ -29,18 +29,16 @@ export function initAppView(opts) {
 
   function updateNavButtons() {
     var tradeActive = currentView === 'trade';
-    var tradeCls =
-      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ' +
-      (tradeActive ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200');
-    var researchCls =
-      'px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ' +
-      (!tradeActive ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200');
     if (navTrade) {
-      navTrade.className = tradeCls;
+      navTrade.className =
+        'inline-flex items-center gap-1.5 ' +
+        (tradeActive ? 'app-workspace-nav-tab--trade-active' : 'app-workspace-nav-tab--trade-inactive');
       navTrade.setAttribute('aria-selected', tradeActive ? 'true' : 'false');
     }
     if (navResearch) {
-      navResearch.className = researchCls;
+      navResearch.className = tradeActive
+        ? 'app-workspace-nav-tab--research-inactive'
+        : 'app-workspace-nav-tab--research-active';
       navResearch.setAttribute('aria-selected', !tradeActive ? 'true' : 'false');
     }
   }

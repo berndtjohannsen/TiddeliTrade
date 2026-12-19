@@ -259,12 +259,12 @@ export function initPositions(socket, state, showDealMessage, clearDealMessage, 
         '<dt class="text-slate-500" data-tooltip="Current ask — price to buy (live when streaming this epic)">Buy</dt><dd class="font-mono text-slate-300' + priceLiveClass + '" data-buy-value>' + buyStr + '</dd>' +
         '<dt class="text-slate-500" data-tooltip="Current bid — price to sell (live when streaming this epic)">Sell</dt><dd class="font-mono text-slate-300' + priceLiveClass + '" data-sell-value>' + sellStr + '</dd>' +
         '<dt class="text-slate-500" data-tooltip="When position was opened (local time)">Opened at</dt><dd class="font-mono text-slate-400 text-xs">' + openedAtStr + '</dd>' +
-        '<dt class="text-slate-500" data-tooltip="Net gain/loss if closed at current price">Net if closed</dt><dd class="font-mono ' + netClass + '" data-net-value>' + netStr + '</dd>' +
+        '<dt class="text-slate-500 font-medium" data-tooltip="Net gain/loss if closed at current price">Net if closed</dt><dd class="font-mono text-sm font-semibold ' + netClass + '" data-net-value>' + netStr + '</dd>' +
         '<dt class="text-slate-500">Take profit</dt><dd class="font-mono text-slate-400">' + (pos.limitLevel != null ? pos.limitLevel : '—') + '</dd>' +
         '<dt class="text-slate-500" data-tooltip="' + stopLossTip + '">Stop loss</dt><dd class="font-mono text-slate-400">' + (stopLevel != null ? formatPrice(stopLevel) : '—') + '</dd>' +
         dslRows +
         scheduledCloseRow +
-        '<dt class="text-slate-500">Position value</dt><dd class="font-mono text-slate-300">' + posValueStr + '</dd>' +
+        '<dt class="text-slate-500 text-[11px]">Position value</dt><dd class="font-mono text-[11px] text-slate-500">' + posValueStr + '</dd>' +
         '</dl>' +
         cancelSchedBtn +
         '<button type="button" class="mt-1 w-full px-2 py-1 rounded bg-red-600/80 hover:bg-red-600 text-white text-xs font-medium transition-colors" data-deal-id="' + (pos.dealId || '') + '" data-epic="' + (pos.epic || '') + '" data-expiry="' + (pos.expiry || '-') + '" data-direction="' + (pos.direction || '') + '" data-size="' + (pos.size != null ? pos.size : 0) + '">Close position</button>';
@@ -365,7 +365,7 @@ export function initPositions(socket, state, showDealMessage, clearDealMessage, 
       var netStr = netIfClosed != null ? formatMoney(netIfClosed, pos.currency || '') : '—';
       var netClass = netIfClosed != null ? (netIfClosed >= 0 ? 'text-emerald-500' : 'text-red-500') : 'text-slate-300';
       netEl.textContent = netStr;
-      netEl.className = 'font-mono ' + netClass;
+      netEl.className = 'font-mono text-sm font-semibold ' + netClass;
     });
     dispatchPositionsOverviewChanged();
   }

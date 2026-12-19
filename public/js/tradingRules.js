@@ -9,9 +9,11 @@ import {
   minutesInTimezone,
   dateKeyInTimezone,
   formatHhMmInTimezone,
+  formatEngineStatusLabel,
   shortTimezoneLabel,
+  shortDisplayTimezoneLabel,
   marketClockLabel,
-  userLocalTimezone,
+  UI_DISPLAY_TIMEZONE,
   updateMarketTimeFieldEchoes
 } from './utils.js';
 import { state } from './state.js';
@@ -361,7 +363,12 @@ export function refreshMarketTimeUi() {
   }
   var schedStart = document.getElementById('tradingRulesScheduleStart');
   var schedStop = document.getElementById('tradingRulesScheduleStop');
-  var schedTooltipBase = 'In the market clock (' + shortTimezoneLabel(tz) + '), not your PC timezone.';
+  var schedTooltipBase =
+    'In the market clock (' +
+    shortTimezoneLabel(tz) +
+    '). Echoes show ' +
+    shortDisplayTimezoneLabel() +
+    ' (Central Europe).';
   if (schedStart) schedStart.setAttribute('data-tooltip', 'Earliest time to open new deals. ' + schedTooltipBase + ' Blank = no start limit.');
   if (schedStop) schedStop.setAttribute('data-tooltip', 'Latest time to open new deals. ' + schedTooltipBase + ' Does not close positions.');
   var fcEl = document.getElementById('tradingRulesForcedClose');
@@ -379,17 +386,17 @@ export function refreshMarketTimeUi() {
       ? ' Timezone saved on this instrument.'
       : '';
     var reason = state.marketScheduleTimezoneReason ? ' ' + state.marketScheduleTimezoneReason : '';
-    var localTz = userLocalTimezone();
-    var localNote = localTz && localTz !== tz
-      ? ' Your PC uses ' + shortTimezoneLabel(localTz) + ' — local echoes show the conversion.'
-      : '';
+    var cetNote =
+      tz !== UI_DISPLAY_TIMEZONE
+        ? ' Echoes: ' + shortDisplayTimezoneLabel() + ' (Central Europe).'
+        : '';
     var line = '';
     if (epicLabel) line += '<span class="text-slate-200 font-medium">' + epicLabel + '</span> · ';
     line += clock;
     if (state.is24_7Market) line += ' · <span class="text-amber-400/90">24/7</span>';
     line += '. <span class="text-slate-500">Type times in that clock.</span>';
     line += ' <span class="text-slate-500">(Stop-after-losses still uses your local day.)</span>';
-    line += savedNote + localNote + reason;
+    line += savedNote + cetNote + reason;
     banner.innerHTML = line;
   }
   updateMarketTimeFieldEchoes(MARKET_TIME_ECHO_FIELDS, tz, Date.now());
@@ -764,8 +771,6 @@ export function initTradingRules(
   var tradeManualSection = document.getElementById('tradeManualSection');
   var sessionBanner = document.getElementById('tradeSessionStatusBanner');
   var sessionStatusDot = document.getElementById('tradeSessionStatusDot');
-  var sessionRulesLabel = document.getElementById('tradeSessionRulesLabel');
-  var sessionRulesText = document.getElementById('tradeSessionRulesText');
   var overviewStreamValue = document.getElementById('tradeOverviewStreamValue');
   var overviewStreamDetail = document.getElementById('tradeOverviewStreamDetail');
   var overviewRecordingValue = document.getElementById('tradeOverviewRecordingValue');
@@ -1263,31 +1268,6 @@ export function initTradingRules(
     return 'Connect to IG to trade manually';
   }
 
-  function formatRulesSessionLabel(ui) {
-    if (ui.key === 'paused') return 'Paused';
-    if (ui.key === 'halted-loss') return 'Halted';
-    if (ui.key === 'active') return 'Rules Active';
-    if (ui.key === 'armed-schedule' && ui.scheduleExpired) return 'Expired';
-    if (ui.key === 'armed-schedule' && ui.doneForToday) return 'Done';
-    if (ui.key === 'armed-schedule' && ui.beforeOpen) return 'Waiting';
-    if (ui.key === 'stopped') return 'Rules Stop';
-    if (ui.key === 'status-refresh') return 'Rules Active';
-    return 'Armed';
-  }
-
-  function rulesSessionValueClass(ui) {
-    if (ui.key === 'paused') return 'trade-overview-rules-label trade-overview-rules-label--paused';
-    if (ui.key === 'halted-loss') return 'trade-overview-rules-label trade-overview-rules-label--done';
-    if (ui.key === 'active') return 'trade-overview-rules-label trade-overview-rules-label--active';
-    if (ui.key === 'status-refresh') return 'trade-overview-rules-label trade-overview-rules-label--active';
-    if (ui.key === 'stopped') return 'trade-overview-rules-label trade-overview-rules-label--stopped';
-    if (ui.key === 'armed-schedule' && ui.scheduleExpired) return 'trade-overview-rules-label trade-overview-rules-label--expired';
-    if (ui.key === 'armed-schedule' && ui.doneForToday) return 'trade-overview-rules-label trade-overview-rules-label--done';
-    if (ui.key === 'armed-schedule' && ui.beforeOpen) return 'trade-overview-rules-label trade-overview-rules-label--waiting';
-    if (ui.key === 'armed-schedule') return 'trade-overview-rules-label trade-overview-rules-label--armed';
-    return 'trade-overview-rules-label trade-overview-rules-label--armed';
-  }
-
   /** @returns {{ key: string }} */
   function getProbesUiMode() {
     var st = state && state.engineStatus ? state.engineStatus : 'ready';
@@ -1328,11 +1308,20 @@ export function initTradingRules(
    */
   function formatOverviewEngineStatus(ui) {
     if (ui.key === 'stopped') {
+      var stoppedSubline = 'Connect from Home before trading or running rules.';
+      if (isIgLoggedInLocal()) {
+        if (canManualTrade()) stoppedSubline = 'Manual Deal and Order are available.';
+        else {
+          var startGate = checkSavedProfileRunGate();
+          stoppedSubline =
+            startGate && startGate.message
+              ? startGate.message
+              : 'Load a saved trade profile to start rules or use manual Deal and Order.';
+        }
+      }
       return {
         headline: 'Rules off',
-        subline: isIgLoggedInLocal()
-          ? 'Start rules above or trade manually in the Deal panel.'
-          : 'Connect from Home, then start rules or trade manually.',
+        subline: stoppedSubline,
         tone: 'idle'
       };
     }
@@ -1459,7 +1448,7 @@ export function initTradingRules(
     var st = state && state.engineStatus ? state.engineStatus : 'ready';
     if (st === 'running') {
       return {
-        value: 'Live',
+        value: formatEngineStatusLabel('running'),
         detail: 'IG price stream active — probes update on server and in panels below',
         valueClass: 'trade-session-status-value--running'
       };
@@ -1473,9 +1462,9 @@ export function initTradingRules(
     }
     if (st === 'connected') {
       return {
-        value: 'Starting',
-        detail: 'Starting price stream for Trade…',
-        valueClass: 'trade-session-status-value--connecting'
+        value: formatEngineStatusLabel('connected'),
+        detail: 'No live stream — open Trade or start probing for live prices',
+        valueClass: 'trade-session-status-value--stopped'
       };
     }
     if (st === 'disconnected') {
@@ -1565,38 +1554,45 @@ export function initTradingRules(
     var epicSelect = document.getElementById('epicSelect');
     var epic = (epicSelect && epicSelect.value) || (state && state.savedEpic) || '';
     var sum = summarizeOpenPositionsForOverview(state, epic);
-    if (!sum.count || sum.positionValue == null) {
+    if (!sum.count) {
       if (overviewPositionValue) {
         overviewPositionValue.textContent = '—';
         overviewPositionValue.className =
           'trade-session-status-value font-mono trade-session-status-value--stopped';
       }
       if (overviewPositionValueDetail) {
-        overviewPositionValueDetail.textContent =
-          sum.count === 0 ? 'No open position' : '—';
+        overviewPositionValueDetail.textContent = 'No open position';
       }
       return;
     }
     var cur = sum.mixedCurrency ? '' : sum.currency || '';
     if (overviewPositionValue) {
-      overviewPositionValue.textContent = sum.mixedCurrency
-        ? sum.positionValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-        : formatMoney(sum.positionValue, cur);
-      overviewPositionValue.className = 'trade-session-status-value font-mono trade-session-status-value--running';
-    }
-    if (overviewPositionValueDetail) {
       if (sum.netIfClosed != null) {
-        var netLabel = sum.mixedCurrency
+        overviewPositionValue.textContent = sum.mixedCurrency
           ? (sum.netIfClosed >= 0 ? '+' : '') + sum.netIfClosed.toFixed(2)
           : formatMoney(sum.netIfClosed, cur);
-        overviewPositionValueDetail.textContent =
-          'Net if closed ' +
-          netLabel +
-          (sum.count > 1 ? ' · ' + sum.count + ' positions' : '');
+        var netClass = 'trade-session-status-value font-mono ';
+        if (sum.netIfClosed > 0) netClass += 'text-emerald-500';
+        else if (sum.netIfClosed < 0) netClass += 'text-red-500';
+        else netClass += 'trade-session-status-value--stopped';
+        overviewPositionValue.className = netClass;
       } else {
-        overviewPositionValueDetail.textContent =
-          sum.count > 1 ? sum.count + ' open positions' : 'Open position';
+        overviewPositionValue.textContent = '—';
+        overviewPositionValue.className =
+          'trade-session-status-value font-mono trade-session-status-value--stopped';
       }
+    }
+    if (overviewPositionValueDetail) {
+      var detailParts = [];
+      if (sum.positionValue != null) {
+        var posLabel = sum.mixedCurrency
+          ? sum.positionValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : formatMoney(sum.positionValue, cur);
+        detailParts.push('Position value ' + posLabel);
+      }
+      if (sum.count > 1) detailParts.push(sum.count + ' positions');
+      else if (!detailParts.length) detailParts.push('Open position');
+      overviewPositionValueDetail.textContent = detailParts.join(' · ');
     }
   }
 
@@ -1662,14 +1658,6 @@ export function initTradingRules(
         sessionBanner.classList.add('trade-session-banner-idle');
       }
     }
-    if (sessionRulesLabel) {
-      sessionRulesLabel.textContent = formatRulesSessionLabel(ui);
-      sessionRulesLabel.className = rulesSessionValueClass(ui);
-    }
-    if (sessionRulesText) {
-      sessionRulesText.textContent = rulesEngineRunning ? '' : formatRulesSessionDetail(ui);
-      sessionRulesText.className = 'trade-overview-rules-detail';
-    }
     var engineUi = formatOverviewEngineStatus(ui);
     if (overviewEngineHeadline) {
       overviewEngineHeadline.textContent = engineUi.headline;
@@ -1705,6 +1693,7 @@ export function initTradingRules(
       overviewStreamDetail.textContent = streamUi.detail;
     }
     if (navRulesBadge) navRulesBadge.classList.toggle('hidden', !sessionActive);
+    syncRulesPanelEngineStatus(ui);
   }
 
   if (typeof window !== 'undefined' && window.addEventListener) {
@@ -2438,34 +2427,52 @@ export function initTradingRules(
     }
   }
 
-  function formatCommonEngineStatus() {
-    var ui = getRulesUiMode();
+  /** BUY/SELL and schedule detail for the Rules engine panel (overview owns run/stop). */
+  function formatRulesPanelEngineDetail(ui) {
+    ui = ui || getRulesUiMode();
     if (ui.key === 'paused') {
-      return 'Rules trading: Paused (loss) – resuming in ' + ui.pauseSec + 's • manual trading off';
+      return 'Paused after loss — resuming in ' + ui.pauseSec + 's';
     }
     if (ui.key === 'halted-loss') {
-      return 'Rules trading: Halted for today (loss) – resumes tomorrow • manual trading off';
+      return 'Halted for today (loss) — resumes tomorrow';
     }
-    if (ui.key === 'stopped') {
-      return 'Rules trading: Stopped • BUY: off • SELL: off';
-    }
+    if (ui.key === 'stopped') return '';
     function dirStatus(enabled) {
       if (!enabled) return 'Off';
       return ui.key === 'active' || ui.key === 'status-refresh' ? 'Active' : 'Armed';
     }
-    var engineWord = ui.key === 'active' || ui.key === 'status-refresh' ? 'Active' : 'Armed';
-    var line = 'Rules trading: ' + engineWord + ' • BUY: ' + dirStatus(getRulesBuyEnabled()) + ' • SELL: ' + dirStatus(getRulesSellEnabled());
+    var line = 'BUY: ' + dirStatus(getRulesBuyEnabled()) + ' · SELL: ' + dirStatus(getRulesSellEnabled());
     if (ui.key === 'armed-schedule') {
-      if (ui.scheduleExpired) line += ' • schedule expired (today only)';
-      else if (ui.beforeOpen) line += ' • opens ' + ui.scheduleText;
-      else if (ui.doneForToday) line += ' • done for today (' + ui.scheduleText + ')';
-      else line += ' • next window ' + ui.scheduleText;
+      if (ui.scheduleExpired) line += ' · schedule expired (today only)';
+      else if (ui.beforeOpen) line += ' · opens ' + ui.scheduleText;
+      else if (ui.doneForToday) line += ' · done for today (' + ui.scheduleText + ')';
+      else line += ' · next window ' + ui.scheduleText;
     }
-    if (ui.key === 'armed-probes') line += ' • Price stream not running';
-    if (ui.key === 'status-refresh') line += ' • Refreshing overview';
-    if (ui.key === 'armed-warmup') line += ' • Waiting for probes';
-    if (rulesEngineRunning && sleepPreventionStatus) line += ' • ' + sleepPreventionStatus;
+    if (ui.key === 'armed-probes') line += ' · price stream off';
+    if (ui.key === 'status-refresh') line += ' · syncing overview from server';
+    if (ui.key === 'armed-warmup') line += ' · waiting for probes';
+    if (rulesEngineRunning && sleepPreventionStatus) line += ' · ' + sleepPreventionStatus;
     return line;
+  }
+
+  function syncRulesPanelEngineStatus(ui) {
+    if (!engineStatusEl) return;
+    ui = ui || getRulesUiMode();
+    if (!rulesEngineRunning) {
+      engineStatusEl.classList.add('hidden');
+      engineStatusEl.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    var text = formatRulesPanelEngineDetail(ui);
+    if (!text) {
+      engineStatusEl.classList.add('hidden');
+      engineStatusEl.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    engineStatusEl.textContent = text;
+    engineStatusEl.className = engineStatusClass(ui);
+    engineStatusEl.classList.remove('hidden');
+    engineStatusEl.setAttribute('aria-hidden', 'false');
   }
 
   function updateEngineState() {
@@ -2482,11 +2489,7 @@ export function initTradingRules(
       syncManualTradeProfileGateMsg(true, false);
       if (dealEngineMsg) dealEngineMsg.classList.remove('hidden');
       if (orderEngineMsg) orderEngineMsg.classList.remove('hidden');
-      var pausedStatus = formatCommonEngineStatus();
-      if (engineStatusEl) {
-        engineStatusEl.textContent = pausedStatus;
-        engineStatusEl.className = engineStatusClass(ui);
-      }
+      syncRulesPanelEngineStatus(ui);
       var pausedDetail = 'Paused on loss — resuming in ' + ui.pauseSec + 's';
       if (statusEl) statusEl.textContent = pausedDetail;
       if (statusSellEl) statusSellEl.textContent = pausedDetail;
@@ -2502,10 +2505,7 @@ export function initTradingRules(
       syncManualTradeProfileGateMsg(true, false);
       if (dealEngineMsg) dealEngineMsg.classList.remove('hidden');
       if (orderEngineMsg) orderEngineMsg.classList.remove('hidden');
-      if (engineStatusEl) {
-        engineStatusEl.textContent = formatCommonEngineStatus();
-        engineStatusEl.className = engineStatusClass(ui);
-      }
+      syncRulesPanelEngineStatus(ui);
       var haltedDetail = 'Halted for today (loss) — resumes tomorrow';
       if (statusEl) statusEl.textContent = haltedDetail;
       if (statusSellEl) statusSellEl.textContent = haltedDetail;
@@ -2523,11 +2523,7 @@ export function initTradingRules(
       if (dealEngineMsg) dealEngineMsg.classList.add('hidden');
       if (orderEngineMsg) orderEngineMsg.classList.add('hidden');
       syncManualTradeProfileGateMsg(false, manualEnabled);
-      var fullStatus = formatCommonEngineStatus();
-      if (engineStatusEl) {
-        engineStatusEl.textContent = fullStatus;
-        engineStatusEl.className = engineStatusClass(ui);
-      }
+      syncRulesPanelEngineStatus(ui);
       if (statusEl) {
         if (manualEnabled) {
           statusEl.textContent = 'Manual trading enabled';
@@ -2561,10 +2557,7 @@ export function initTradingRules(
     if (dealEngineMsg) dealEngineMsg.classList.remove('hidden');
     if (orderEngineMsg) orderEngineMsg.classList.remove('hidden');
     syncManualTradeProfileGateMsg(true, false);
-    if (engineStatusEl) {
-      engineStatusEl.textContent = formatCommonEngineStatus();
-      engineStatusEl.className = engineStatusClass(ui);
-    }
+    syncRulesPanelEngineStatus(ui);
 
     var ruleSets = config.ruleSets || { buy: { rules: [] }, sell: { rules: [] } };
     var runRuleSets = config.runRuleSets || ['BUY', 'SELL'];

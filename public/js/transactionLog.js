@@ -127,7 +127,7 @@ function renderTransactionRow(tx, dealMeta) {
       '<span class="shrink-0 px-1 py-0.5 rounded text-[10px] font-semibold bg-amber-600/90 text-amber-950" title="Live account">LIVE</span>';
   } else if (tx.profile === 'demo') {
     profileBadge =
-      '<span class="shrink-0 px-1 py-0.5 rounded text-[10px] font-semibold bg-slate-600/80 text-slate-300" title="Demo account">Demo</span>';
+      '<span class="shrink-0 px-1 py-0.5 rounded text-[10px] font-semibold bg-slate-600/80 text-slate-300" title="Practice (demo) account">DEMO</span>';
   }
   var name = tx.instrumentName || tx.epic || '—';
   var dirClass = tx.direction === 'BUY' ? 'text-emerald-500' : 'text-red-500';

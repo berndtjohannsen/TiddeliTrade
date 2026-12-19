@@ -15,43 +15,29 @@ export function initAccount(socket, state, setBaseEnabled, clearDealMessage, onW
     return state.engineStatus === 'connected' || state.engineStatus === 'running';
   }
 
-  function updateOverviewProfileBadge() {
-    var overviewBadge = document.getElementById('tradeOverviewProfileBadge');
-    if (!overviewBadge) return;
-    var profile = state.activeProfile || 'demo';
+  /** Single header badge for IG demo vs live (no duplicate on Trade Overview). */
+  function applyProfileIndicator(el, profile) {
+    if (!el) return;
     var isLive = profile === 'live';
-    overviewBadge.textContent = isLive ? 'LIVE' : 'Demo';
-    overviewBadge.className = 'profile-indicator ' + (isLive ? 'profile-indicator--live' : 'profile-indicator--demo');
-    overviewBadge.setAttribute('aria-label', isLive ? 'Live account' : 'Demo account');
-    if (isLive) {
-      overviewBadge.setAttribute(
-        'data-tooltip',
-        'Real money — trades execute on your live IG account'
-      );
-    } else {
-      overviewBadge.setAttribute('data-tooltip', 'Demo account — no real money');
-    }
+    el.textContent = isLive ? 'LIVE' : 'DEMO';
+    el.className = 'profile-indicator ' + (isLive ? 'profile-indicator--live' : 'profile-indicator--demo');
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-label', isLive ? 'Live account — real money' : 'Practice (demo) account');
+    el.setAttribute(
+      'data-tooltip',
+      isLive ? 'Real money — trades execute on your live IG account' : 'Practice account — no real money'
+    );
   }
 
   function updateProfileBadge() {
-    updateOverviewProfileBadge();
     var badge = document.getElementById('profileBadge');
     if (badge) {
       if (!isIgLoggedIn()) {
         badge.classList.add('hidden');
         badge.removeAttribute('data-tooltip');
       } else {
-        var profile = state.activeProfile || 'demo';
-        var isLive = profile === 'live';
-        badge.textContent = isLive ? 'LIVE' : 'Demo';
-        badge.className = 'profile-indicator ' + (isLive ? 'profile-indicator--live' : 'profile-indicator--demo');
+        applyProfileIndicator(badge, state.activeProfile || 'demo');
         badge.classList.remove('hidden');
-        badge.setAttribute('aria-label', isLive ? 'Live account' : 'Demo account');
-        if (isLive) {
-          badge.setAttribute('data-tooltip', 'Real money — trades execute on your live IG account');
-        } else {
-          badge.removeAttribute('data-tooltip');
-        }
       }
     }
     var dealLiveWarn = document.getElementById('dealLiveWarning');
@@ -67,6 +53,7 @@ export function initAccount(socket, state, setBaseEnabled, clearDealMessage, onW
     if (!data || !data.accountId) {
       accountInfo.classList.add('hidden');
       accountInfo.textContent = '';
+      accountInfo.removeAttribute('data-tooltip');
       state.accountCurrency = '';
       updateProfileBadge();
       fetch('/api/config').then(function (r) { return r.json(); }).then(function (cfg) {
@@ -103,9 +90,16 @@ export function initAccount(socket, state, setBaseEnabled, clearDealMessage, onW
     state.accountCurrency = data.currencyIsoCode || '';
     state.activeProfile = data.activeProfile || 'demo';
     updateProfileBadge();
-    var env = data.reroutingEnvironment ? ' (' + data.reroutingEnvironment.toLowerCase() + ')' : '';
-    accountInfo.textContent = 'Account: ' + data.accountId + env + ': ' + (data.accountType || '');
-    accountInfo.classList.remove('hidden');
+    var accountParts = [];
+    if (data.accountId) accountParts.push(data.accountId);
+    if (data.accountType) accountParts.push(data.accountType);
+    accountInfo.textContent = accountParts.length ? accountParts.join(' · ') : '';
+    accountInfo.setAttribute(
+      'data-tooltip',
+      (state.activeProfile === 'live' ? 'Live IG account' : 'Demo IG account') +
+        (data.reroutingEnvironment ? ' · ' + data.reroutingEnvironment : '')
+    );
+    accountInfo.classList.toggle('hidden', !accountParts.length);
     if (mainPlaceholder) mainPlaceholder.textContent = '';
     var sessionActive = state.engineStatus === 'running' || state.engineStatus === 'connected';
     setBaseEnabled(sessionActive);

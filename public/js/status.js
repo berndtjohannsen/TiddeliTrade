@@ -2,6 +2,7 @@
  * Version display, status, session connect/disconnect (Probes + Research).
  */
 import { state } from './state.js';
+import { formatEngineStatusLabel, formatEngineStatusTooltip } from './utils.js';
 
 export function initStatus(socket, log, opts) {
   var onStopProbing = opts && opts.onStopProbing ? opts.onStopProbing : null;
@@ -43,12 +44,16 @@ export function initStatus(socket, log, opts) {
   }
 
   function setStatus(status) {
-    state.engineStatus = (status === 'disconnected' ? 'ready' : status) || 'ready';
-    var label = (status || 'ready').charAt(0).toUpperCase() + (status || 'ready').slice(1);
-    if (statusEl) statusEl.textContent = 'Status: ' + label;
-    var isRunning = status === 'running';
-    var isConnecting = status === 'connecting';
-    var isDisconnected = status === 'disconnected';
+    var incoming = status || 'ready';
+    state.engineStatus = incoming === 'disconnected' ? 'ready' : incoming;
+    var displayStatus = incoming === 'disconnected' ? 'disconnected' : state.engineStatus;
+    if (statusEl) {
+      statusEl.textContent = formatEngineStatusLabel(displayStatus);
+      statusEl.setAttribute('data-tooltip', formatEngineStatusTooltip(displayStatus));
+    }
+    var isRunning = incoming === 'running';
+    var isConnecting = incoming === 'connecting';
+    var isDisconnected = incoming === 'disconnected';
     setSessionButtons(isRunning, isConnecting, isDisconnected);
     if (mainPlaceholder && isConnecting) {
       mainPlaceholder.textContent = 'Connecting…';

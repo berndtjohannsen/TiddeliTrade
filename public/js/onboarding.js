@@ -72,7 +72,7 @@ export function initOnboarding(socket, state, appView, log, opts) {
   var modeStatus = document.getElementById('modeStatus');
   var modeActions = document.getElementById('onboardingModeActions');
   var modeConnectHint = document.getElementById('onboardingModeConnectHint');
-  var homeBtn = document.getElementById('homeBtn');
+  var appNavHome = document.getElementById('appNavHome');
   var watchlistSelect = document.getElementById('watchlistSelect');
   var epicSelect = document.getElementById('epicSelect');
   var appNav = document.getElementById('appNav');
@@ -139,9 +139,11 @@ export function initOnboarding(socket, state, appView, log, opts) {
       launchDisconnectBtn.classList.toggle('hidden', !loggedIn || connecting);
     }
     if (loggedIn && !connecting) {
-      setLaunchConnectionStatus(state.engineStatus === 'running'
-        ? 'Logged in — session active in workspace'
-        : 'Logged in — choose instrument, then Trade or Research');
+      setLaunchConnectionStatus(
+        state.engineStatus === 'running'
+          ? 'Live prices active — open Trade or Research'
+          : 'Logged in (no live stream) — pick instrument, then Trade or Research'
+      );
     } else if (!connecting) {
       setLaunchConnectionStatus(hasCreds ? '' : 'Open Account and click OK first');
     }
@@ -169,7 +171,6 @@ export function initOnboarding(socket, state, appView, log, opts) {
 
   function updateHomeChrome() {
     var inWorkspace = appView.isWorkspaceReady();
-    if (homeBtn) homeBtn.classList.toggle('hidden', !inWorkspace);
     if (appNav) appNav.classList.toggle('hidden', !inWorkspace);
   }
 
@@ -446,7 +447,7 @@ export function initOnboarding(socket, state, appView, log, opts) {
   if (launchConnectBtn) launchConnectBtn.addEventListener('click', onLaunchConnect);
   if (launchDisconnectBtn) launchDisconnectBtn.addEventListener('click', onLaunchDisconnect);
   if (launchAccountBtn) launchAccountBtn.addEventListener('click', openAccount);
-  if (homeBtn) homeBtn.addEventListener('click', goHome);
+  if (appNavHome) appNavHome.addEventListener('click', goHome);
 
   var chooseTrade = document.getElementById('onboardingChooseTrade');
   var chooseResearch = document.getElementById('onboardingChooseResearch');

@@ -2,6 +2,7 @@
  * Account modal — IG credentials, connect/disconnect.
  */
 import { state } from './state.js';
+import { formatEngineStatusLabel } from './utils.js';
 
 function isIgLoggedIn() {
   return state.engineStatus === 'connected' || state.engineStatus === 'running';
@@ -89,9 +90,7 @@ export function initSettings(log, opts) {
         accountConnectionStatus.textContent = 'Connecting…';
         accountConnectionStatus.className = 'text-xs text-slate-400';
       } else if (loggedIn) {
-        accountConnectionStatus.textContent = state.engineStatus === 'running'
-          ? 'Logged in — stream active'
-          : 'Logged in';
+        accountConnectionStatus.textContent = formatEngineStatusLabel(state.engineStatus);
         accountConnectionStatus.className = 'text-xs text-emerald-400/90';
       } else if (!credentialsConfigured) {
         accountConnectionStatus.textContent = 'Enter credentials and click OK';

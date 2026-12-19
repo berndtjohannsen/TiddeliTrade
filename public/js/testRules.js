@@ -7,7 +7,8 @@ import {
   shortTimezoneLabel,
   marketClockLabel,
   updateMarketTimeFieldEchoes,
-  userLocalTimezone
+  shortDisplayTimezoneLabel,
+  UI_DISPLAY_TIMEZONE
 } from './utils.js';
 import { getRulesForBacktest, getRulesScheduleTimezone } from './tradingRules.js';
 import { initBacktestProfiles } from './backtestProfiles.js';
@@ -3843,9 +3844,14 @@ export function initTestRules(socket, state, log, profileOpts) {
         banner.textContent =
           'Trade hours: record while this market is open (IG dealing schedule). Forced fixed times are off in this mode.';
       } else {
-        var extra = userLocalTimezone() && userLocalTimezone() !== tz
-          ? ' Times in ' + marketClockLabel(tz) + ' — echoes show your local equivalent.'
-          : ' Times in ' + marketClockLabel(tz) + '.';
+        var extra =
+          tz !== UI_DISPLAY_TIMEZONE
+            ? ' Values in ' +
+              marketClockLabel(tz) +
+              '; echoes in ' +
+              shortDisplayTimezoneLabel() +
+              ' (Central Europe).'
+            : ' Times in ' + marketClockLabel(tz) + ' (' + shortDisplayTimezoneLabel() + ').';
         banner.textContent = 'Fixed recording window uses the same market clock as the Trade tab.' + extra;
       }
     }

@@ -29,6 +29,47 @@ export function formatMoney(val, currency) {
 /** Default IANA zone for rules schedule / forced close (matches server + IG dealing day). */
 export const RULES_SCHEDULE_TIMEZONE = 'Europe/London';
 
+/** IANA zone for all user-visible clocks and echoes (CET/CEST). */
+export const UI_DISPLAY_TIMEZONE = 'Europe/Stockholm';
+
+/** Header / UI label for server engineStatus (IG login vs live price stream). */
+export function formatEngineStatusLabel(status) {
+  switch (status) {
+    case 'running':
+      return 'Live prices';
+    case 'connected':
+      return 'Logged in';
+    case 'connecting':
+      return 'Connecting';
+    case 'stopped':
+      return 'Logged out';
+    case 'disconnected':
+      return 'Offline';
+    case 'ready':
+    default:
+      return 'Not logged in';
+  }
+}
+
+/** Tooltip for header status line — internal status names are not shown. */
+export function formatEngineStatusTooltip(status) {
+  switch (status) {
+    case 'running':
+      return 'IG session active and live bid/offer stream is running (probes and rules use live prices).';
+    case 'connected':
+      return 'IG session active — no live stream yet. Open Trade or start probing to stream prices.';
+    case 'connecting':
+      return 'Logging in to IG…';
+    case 'stopped':
+      return 'Logged out from IG.';
+    case 'disconnected':
+      return 'Lost connection to the TiddeliTrade server.';
+    case 'ready':
+    default:
+      return 'Not logged in to IG — connect from Home.';
+  }
+}
+
 /** Minutes since midnight for a timestamp in an IANA timezone (HH:MM schedule fields). */
 export function minutesInTimezone(ts, timeZone) {
   try {
@@ -80,13 +121,14 @@ export function formatHhMmInTimezone(msOrIso, timeZone) {
   }
 }
 
-/** User browser IANA timezone (for read-only echoes only). */
+/** User-facing display timezone (fixed CET/CEST for consistent UI labelling). */
+export function userDisplayTimezone() {
+  return UI_DISPLAY_TIMEZONE;
+}
+
+/** @deprecated Use userDisplayTimezone — kept for callers that compared browser zone to market. */
 export function userLocalTimezone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-  } catch (_) {
-    return '';
-  }
+  return userDisplayTimezone();
 }
 
 function parseHhMmToMinutes(hhmm) {
@@ -114,24 +156,27 @@ export function nextInstantForMarketHhmm(hhmm, marketTz, nowMs) {
   return null;
 }
 
+/** Short label for UI_DISPLAY_TIMEZONE, e.g. "CET" / "CEST". */
+export function shortDisplayTimezoneLabel() {
+  return shortTimezoneLabel(UI_DISPLAY_TIMEZONE);
+}
+
 /**
- * Read-only hint: market HH:MM shown as user's local time, e.g. "≈ 22:59 (CET)".
- * Empty when field blank or market zone equals local zone.
+ * Read-only hint: market HH:MM as Central European time, e.g. "≈ 22:59 (CET)".
+ * Empty when the field is blank.
  */
 export function formatMarketHhmmLocalEcho(hhmm, marketTz, nowMs) {
   if (!hhmm || !String(hhmm).trim() || !marketTz) return '';
-  var localTz = userLocalTimezone();
-  if (localTz && localTz === marketTz) return 'same as your clock';
+  var displayTz = UI_DISPLAY_TIMEZONE;
+  var tzLabel = shortDisplayTimezoneLabel();
+  if (marketTz === displayTz) {
+    return String(hhmm).trim() + ' (' + tzLabel + ')';
+  }
   var t = nextInstantForMarketHhmm(hhmm, marketTz, nowMs != null ? nowMs : Date.now());
   if (t == null) return '';
-  try {
-    var timeStr = new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
-    var tzPart = new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(new Date(t))
-      .find(function (p) { return p.type === 'timeZoneName'; });
-    return '≈ ' + timeStr + (tzPart ? ' (' + tzPart.value + ')' : '') + ' for you';
-  } catch (_) {
-    return '';
-  }
+  var converted = formatHhMmInTimezone(t, displayTz);
+  if (!converted) return '';
+  return '≈ ' + converted + ' (' + tzLabel + ')';
 }
 
 /** Short label for schedule timezone hints, e.g. "UK (BST)". */
@@ -142,6 +187,9 @@ export function shortTimezoneLabel(timeZone) {
       .find(function (p) { return p.type === 'timeZoneName'; });
     var abbr = tzPart ? tzPart.value : '';
     if (timeZone === 'Europe/London') return 'UK' + (abbr ? ' (' + abbr + ')' : ' (London)');
+    if (timeZone === 'Europe/Stockholm' || timeZone === 'Europe/Berlin') {
+      return abbr || 'CET';
+    }
     return abbr || timeZone;
   } catch (_) {
     return timeZone;
@@ -173,36 +221,49 @@ export function updateMarketTimeFieldEchoes(fieldSpecs, marketTz, nowMs) {
       continue;
     }
     echoEl.textContent = echo;
+    echoEl.title = 'Central European Time (' + shortDisplayTimezoneLabel() + ')';
     echoEl.classList.remove('hidden');
     echoEl.setAttribute('aria-hidden', 'false');
   }
 }
 
-/** Format ISO date string as local time with timezone, e.g. "14:32:15 (CET)" or "27 Jan 14:32:15 (CET)" if not today. */
+/** Format ISO instant in UI_DISPLAY_TIMEZONE, e.g. "14:32:15 (CET)" or "27 Jan 14:32:15 (CEST)". */
 export function formatTimeWithTz(isoString) {
   if (!isoString) return '—';
   var d = new Date(isoString);
   if (isNaN(d.getTime())) return '—';
-  var now = new Date();
-  var isToday = d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  var timeStr = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-  var tzPart = new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(d).find(function (p) { return p.type === 'timeZoneName'; });
-  var tzSuffix = tzPart ? ' (' + tzPart.value + ')' : '';
-  return isToday ? timeStr + tzSuffix : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + timeStr + tzSuffix;
+  var tz = UI_DISPLAY_TIMEZONE;
+  var todayKey = dateKeyInTimezone(Date.now(), tz);
+  var dayKey = dateKeyInTimezone(d.getTime(), tz);
+  var isToday = dayKey === todayKey;
+  var timeStr = d.toLocaleTimeString('en-GB', {
+    timeZone: tz,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  });
+  var tzSuffix = ' (' + shortDisplayTimezoneLabel() + ')';
+  if (isToday) return timeStr + tzSuffix;
+  var dateStr = d.toLocaleDateString('en-GB', { timeZone: tz, day: 'numeric', month: 'short' });
+  return dateStr + ' ' + timeStr + tzSuffix;
 }
 
-/** Local calendar date + time + short TZ for debug log lines, e.g. "2026-04-21, 14:32:15 (CET)". */
+/** Calendar date + time in UI_DISPLAY_TIMEZONE for log lines, e.g. "2026-04-21, 14:32:15 (CET)". */
 export function formatLogTimestamp(isoString) {
   if (!isoString) return '—';
   var d = new Date(isoString);
   if (isNaN(d.getTime())) return '—';
-  var dateStr = d.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' });
-  var timeStr = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-  var tzPart = new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(d).find(function (p) {
-    return p.type === 'timeZoneName';
+  var tz = UI_DISPLAY_TIMEZONE;
+  var dateStr = d.toLocaleDateString('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+  var timeStr = d.toLocaleTimeString('en-GB', {
+    timeZone: tz,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
   });
-  var tzSuffix = tzPart ? ' (' + tzPart.value + ')' : '';
-  return dateStr + ', ' + timeStr + tzSuffix;
+  return dateStr + ', ' + timeStr + ' (' + shortDisplayTimezoneLabel() + ')';
 }
 
 /** Hide the initial startup overlay once Home is ready. */
