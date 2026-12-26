@@ -5,6 +5,7 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
+    "prestart": "npm run build",
     "start": "node --use-system-ca dist/index.js",
     "dev": "node --use-system-ca ./node_modules/ts-node/dist/bin.js src/index.ts",
     "watch": "tsc --watch",

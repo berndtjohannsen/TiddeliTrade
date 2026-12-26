@@ -12,13 +12,20 @@ export function initStatus(socket, log, opts) {
   const stopBtns = Array.from(document.querySelectorAll('.sessionStopBtn'));
   const mainPlaceholder = document.getElementById('mainPlaceholder');
 
+  function applyVersionLabel(version) {
+    var v = version || '0.0.0';
+    if (!versionEl) return;
+    versionEl.textContent = 'v' + v;
+    versionEl.setAttribute('title', 'TiddeliTrade ver: ' + v);
+  }
+
   fetch('/api/version')
     .then(function (r) { return r.json(); })
     .then(function (data) {
-      if (versionEl) versionEl.textContent = 'TiddeliTrade ver: ' + (data.version || '0.0.0');
+      applyVersionLabel(data.version);
     })
     .catch(function () {
-      if (versionEl) versionEl.textContent = 'TiddeliTrade ver: 0.0.0';
+      applyVersionLabel('0.0.0');
     });
 
   var STOP_PROBE_TOOLTIP_DEFAULT = 'Stop price stream and probes';

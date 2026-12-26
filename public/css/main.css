@@ -100,15 +100,10 @@
   flex: 1 1 12rem;
 }
 .app-header-version {
-  max-width: 11rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 @media (max-width: 480px) {
-  .app-header-version {
-    max-width: 5.25rem;
-  }
   .app-header-log-popout {
     display: none;
   }
