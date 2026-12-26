@@ -224,11 +224,13 @@ export function initTestRules(socket, state, log, profileOpts) {
   var reportBody = document.getElementById('testRulesReportBody');
   var epicSelect = document.getElementById('epicSelect');
   var analyseProgressModal = document.getElementById('analyseProgressModal');
+  var analyseProgressProfile = document.getElementById('analyseProgressProfile');
   var analyseProgressText = document.getElementById('analyseProgressText');
   var analyseProgressBar = document.getElementById('analyseProgressBar');
   var analyseProgressStats = document.getElementById('analyseProgressStats');
   var analyseProgressStop = document.getElementById('analyseProgressStop');
   var analyseResultModal = document.getElementById('analyseResultModal');
+  var analyseResultModalProfile = document.getElementById('analyseResultModalProfile');
   var analyseResultModalSummary = document.getElementById('analyseResultModalSummary');
   var analyseResultModalComment = document.getElementById('analyseResultModalComment');
   var analyseResultRunNameSection = document.getElementById('analyseResultRunNameSection');
@@ -1614,6 +1616,11 @@ export function initTestRules(socket, state, log, profileOpts) {
           escapeHtml(formatTradePeakText(trade, lastTradeUsePounds, lastTradePlMult)) +
           '</div>'
         : '') +
+      (formatTradeWorstText(trade, lastTradeUsePounds, lastTradePlMult) && (trade.profitLoss || 0) >= 0
+        ? '<div><span class="text-slate-500">Worst open P/L</span> ' +
+          escapeHtml(formatTradeWorstText(trade, lastTradeUsePounds, lastTradePlMult)) +
+          ' <span class="text-slate-600">(lowest while open — SL tuning)</span></div>'
+        : '') +
       (trade.lossInsight && (trade.profitLoss || 0) < 0
         ? '<div class="mt-1 text-[11px] text-slate-500 leading-snug"><span class="text-slate-600">Risk note (this recording):</span> ' +
           escapeHtml(trade.lossInsight) +
@@ -1921,23 +1928,36 @@ export function initTestRules(socket, state, log, profileOpts) {
     return h.day + ' · ' + formatReportPnlValue(h.totalGainLoss, usePounds, mult);
   }
 
-  /** Best unrealized P/L while open — same units as simulated trade P/L rows. */
-  function formatTradePeakText(t, usePounds, mult) {
-    var peakDeal = t.peakUnrealizedDeal;
-    if (peakDeal == null || isNaN(peakDeal)) return '';
+  /** Convert deal-currency excursion to display units (matches trade P/L row). */
+  function formatTradeExcursionDealAmount(t, dealAmount, usePounds, mult) {
+    if (dealAmount == null || isNaN(dealAmount)) return '';
     var unit = usePounds ? ' $' : ' pts';
     var display;
     if (usePounds) {
-      display = (peakDeal >= 0 ? '+' : '') + peakDeal.toFixed(2);
+      display = (dealAmount >= 0 ? '+' : '') + dealAmount.toFixed(2);
     } else {
       var pl = t.profitLoss || 0;
       var plDeal = t.profitLossDeal;
       var denom = pl !== 0 && plDeal != null ? plDeal / pl : mult;
       if (!denom || isNaN(denom)) denom = mult || 1;
-      var peakPts = peakDeal / denom;
-      display = (peakPts >= 0 ? '+' : '') + peakPts.toFixed(2);
+      var pts = dealAmount / denom;
+      display = (pts >= 0 ? '+' : '') + pts.toFixed(2);
     }
-    return 'peak ' + display + unit;
+    return display + unit;
+  }
+
+  /** Best unrealized P/L while open — same units as simulated trade P/L rows. */
+  function formatTradePeakText(t, usePounds, mult) {
+    var peakDeal = t.peakUnrealizedDeal;
+    if (peakDeal == null || isNaN(peakDeal)) return '';
+    return 'peak ' + formatTradeExcursionDealAmount(t, peakDeal, usePounds, mult);
+  }
+
+  /** Worst unrealized P/L while open (adverse excursion) — for tuning stop loss on wins. */
+  function formatTradeWorstText(t, usePounds, mult) {
+    var worstDeal = t.worstUnrealizedDeal;
+    if (worstDeal == null || isNaN(worstDeal)) return '';
+    return 'worst ' + formatTradeExcursionDealAmount(t, worstDeal, usePounds, mult);
   }
 
   function formatTradePeakInline(t, usePounds, mult) {
@@ -1945,6 +1965,17 @@ export function initTestRules(socket, state, log, profileOpts) {
     if (!text) return '';
     return (
       ' <span class="text-cyan-500/80" title="Best unrealized P/L while this simulated position was open">' +
+      text +
+      '</span>'
+    );
+  }
+
+  function formatTradeWorstInline(t, usePounds, mult) {
+    if ((t.profitLoss || 0) < 0) return '';
+    var text = formatTradeWorstText(t, usePounds, mult);
+    if (!text) return '';
+    return (
+      ' <span class="text-amber-500/85" title="Lowest unrealized P/L while this win was open — how deep it dipped before closing in profit">' +
       text +
       '</span>'
     );
@@ -1963,6 +1994,7 @@ export function initTestRules(socket, state, log, profileOpts) {
     var tag = er === 'tp' ? 'TP' : er === 'sl' ? 'SL' : er === 'dsl' ? 'DynSL' : er === 'rules' ? 'Rules' : er === 'forcedClose' ? 'Forced' : er === 'endOfPeriod' ? 'EOD' : '';
     var tagHtml = tag ? ' <span class="text-slate-500" title="Close reason">' + tag + '</span>' : '';
     var peakHtml = formatTradePeakInline(t, usePounds, mult);
+    var worstHtml = formatTradeWorstInline(t, usePounds, mult);
     var dayStr = dayPrefix ? '<span class="text-slate-500">' + escapeHtml(dayPrefix) + '</span> ' : '';
     var insightHtml = '';
     if (t.lossInsight && (t.profitLoss || 0) < 0) {
@@ -1990,6 +2022,7 @@ export function initTestRules(socket, state, log, profileOpts) {
       '</span>' +
       tagHtml +
       peakHtml +
+      worstHtml +
       '</div>' +
       insightHtml +
       '</li>'
@@ -2664,6 +2697,19 @@ export function initTestRules(socket, state, log, profileOpts) {
     if (analyseProgressModal) analyseProgressModal.classList.remove('hidden');
     if (analyseProgressBar) analyseProgressBar.style.width = '0%';
     if (analyseProgressStats) analyseProgressStats.classList.add('hidden');
+    if (analyseProgressProfile) {
+      var epic =
+        lastAnalyseEpic || (epicSelect && epicSelect.value) || state.savedEpic || '';
+      var profileLine =
+        profilesApi.getResearchBacktestProfileLine &&
+        profilesApi.getResearchBacktestProfileLine(epic);
+      if (profileLine) {
+        analyseProgressProfile.textContent = profileLine;
+        analyseProgressProfile.classList.remove('hidden');
+      } else {
+        analyseProgressProfile.classList.add('hidden');
+      }
+    }
     if (analyseProgressText) {
       analyseProgressText.textContent = daysCount != null
         ? 'Processing ' + daysCount + ' day(s)…'
@@ -2689,6 +2735,13 @@ export function initTestRules(socket, state, log, profileOpts) {
   function showAnalyseResultModal(outcome) {
     if (!outcome || outcome.kind === 'none' || !analyseResultModal) return;
     pendingAnalyseResultOutcome = outcome;
+    if (analyseResultModalProfile) {
+      var profileLine =
+        outcome.profileLine ||
+        (outcome.profileName ? 'Trade profile: ' + outcome.profileName : 'Trade profile: — none selected');
+      analyseResultModalProfile.textContent = profileLine;
+      analyseResultModalProfile.classList.remove('hidden');
+    }
     if (analyseResultModalSummary) {
       analyseResultModalSummary.textContent = outcome.detail || '—';
     }
@@ -3699,6 +3752,11 @@ export function initTestRules(socket, state, log, profileOpts) {
         showError('Add at least one rule (BUY or SELL)');
         return;
       }
+      if (!cfg.backtestRuleSets || cfg.backtestRuleSets.length === 0) {
+        appendLog('Enable BUY and/or SELL on Trade (Rules engine) and ensure that side has enabled rules');
+        showError('No direction enabled for backtest — check BUY/SELL Enabled on Trade');
+        return;
+      }
       var dslConfigErr = getRulesDynamicSlConfigError();
       if (dslConfigErr) {
         appendLog(dslConfigErr);
@@ -3751,6 +3809,7 @@ export function initTestRules(socket, state, log, profileOpts) {
         toDate: selectedDays.length === 0 ? toDate : null,
         selectedDays: selectedDays.length > 0 ? selectedDays : null,
         ruleSets: cfg.ruleSets,
+        backtestRuleSets: cfg.backtestRuleSets,
         probeShortMinutes: cfg.probeShortMinutes,
         probeMediumMinutes: cfg.probeMediumMinutes,
         probeLongMinutes: cfg.probeLongMinutes,

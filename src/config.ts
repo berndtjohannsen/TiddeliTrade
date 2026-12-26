@@ -283,6 +283,9 @@ export interface BacktestProfileEngineControls {
   scheduleTimezone?: string;
   forcedCloseTime?: string;
   maxRunDays?: number;
+  /** When saved on profile — backtest honours BUY/SELL Enabled like live rules. */
+  rulesBuyEnabled?: boolean;
+  rulesSellEnabled?: boolean;
 }
 
 /** Strategy-only profile (import/export). */
@@ -392,7 +395,7 @@ export interface BacktestProfileAnalyseOptions {
   weekKeys?: string[] | null;
   /** @deprecated Always live-like carry-over; kept on old saved runs. */
   intradayOnly?: boolean;
-  /** @deprecated Ignored on new runs — directions come from profile rule sets. */
+  /** Directions simulated (BUY/SELL Enabled + enabled rules), stored per test run. */
   backtestRuleSets?: ('BUY' | 'SELL')[];
 }
 
@@ -465,6 +468,15 @@ export interface BacktestProfileTradeSnapshot {
   exitPrice: number;
   profitLoss: number;
   exitReason?: string;
+  /** Peak unrealized P/L (deal currency) while the simulated position was open. */
+  peakUnrealizedDeal?: number;
+  /** Worst unrealized P/L (deal currency) while open — lowest drawdown on the path. */
+  worstUnrealizedDeal?: number;
+  lossInsight?: string;
+  profitLossDeal?: number;
+  dslTriggerReached?: boolean;
+  dslTriggerProfit?: number;
+  dslTrailGap?: number;
   entryRules?: Array<{
     left: string;
     op: string;

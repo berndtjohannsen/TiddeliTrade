@@ -15,45 +15,38 @@
       <p class="app-boot-message">Starting TiddeliTrade…</p>
     </div>
   </div>
-  <header class="flex items-center justify-between gap-4 px-4 py-3 bg-slate-900 border-b border-slate-800">
-    <div class="flex items-center gap-3 flex-wrap min-w-0">
-      <div class="flex items-center gap-2 shrink-0">
-        <span class="text-sm font-semibold text-slate-400" id="version">TiddeliTrade ver: —</span>
+  <header class="app-header" role="banner">
+    <div class="app-header-primary">
+      <div class="app-header-start">
+        <span class="app-header-version text-sm font-semibold text-slate-400 shrink-0" id="version" title="TiddeliTrade version">TiddeliTrade ver: —</span>
         <span id="profileBadge" class="profile-indicator profile-indicator--demo hidden" aria-label="Practice (demo) account">DEMO</span>
+        <nav id="appNav" class="app-workspace-nav hidden" role="navigation" aria-label="Workspace">
+          <button type="button" id="appNavHome" class="app-workspace-nav-home" data-tooltip="Return to Home — instrument, connect, switch workspace">Home</button>
+          <span class="app-workspace-nav-divider" aria-hidden="true"></span>
+          <div class="app-workspace-nav-views" role="tablist" aria-label="Trade or Research">
+            <button type="button" id="appNavTrade" role="tab" aria-selected="true" data-tooltip="Live trading: probes, rules engines, deals, positions" class="inline-flex items-center gap-1.5">Trade<span id="appNavTradeRulesBadge" class="hidden px-1 py-0.5 rounded text-[9px] font-bold bg-amber-500 text-amber-950 leading-none" title="Rules trading session active">AUTO</span></button>
+            <button type="button" id="appNavResearch" role="tab" aria-selected="false" data-tooltip="Record prices and run simulated backtests (no IG orders)">Research</button>
+          </div>
+        </nav>
       </div>
-      <nav id="appNav" class="app-workspace-nav hidden" role="navigation" aria-label="Workspace">
-        <button type="button" id="appNavHome" class="app-workspace-nav-home" data-tooltip="Return to Home — instrument, connect, switch workspace">Home</button>
-        <span class="app-workspace-nav-divider" aria-hidden="true"></span>
-        <div class="app-workspace-nav-views" role="tablist" aria-label="Trade or Research">
-          <button type="button" id="appNavTrade" role="tab" aria-selected="true" data-tooltip="Live trading: probes, rules engines, deals, positions" class="inline-flex items-center gap-1.5">Trade<span id="appNavTradeRulesBadge" class="hidden px-1 py-0.5 rounded text-[9px] font-bold bg-amber-500 text-amber-950 leading-none" title="Rules trading session active">AUTO</span></button>
-          <button type="button" id="appNavResearch" role="tab" aria-selected="false" data-tooltip="Record prices and run simulated backtests (no IG orders)">Research</button>
-        </div>
-      </nav>
+      <div class="app-header-logs" role="toolbar" aria-label="Logs">
+        <span class="relative inline-flex items-center gap-0.5">
+          <button type="button" id="openAppLogBtn" class="app-header-log-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition-colors" data-tooltip="Main app log — server messages; also saved on disk as app.log">Log</button>
+          <button type="button" data-log-popout="activity" class="app-header-log-popout px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-500 text-xs font-medium transition-colors" title="Pop out activity log to another window" aria-label="Pop out activity log">↗</button>
+          <span id="appLogUnreadBadge" class="hidden absolute -top-0.5 right-6 min-w-[0.5rem] h-2 w-2 rounded-full bg-amber-500 ring-2 ring-slate-950 pointer-events-none" aria-hidden="true"></span>
+        </span>
+        <span class="inline-flex items-center gap-0.5">
+          <button type="button" id="openTransactionLogBtn" class="hidden app-header-log-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition-colors" data-tooltip="Live IG deals — open and close rows with matching deal id">Deals log</button>
+          <button type="button" data-log-popout="deals" class="hidden app-header-log-popout px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-500 text-xs font-medium transition-colors" title="Pop out deals log" aria-label="Pop out deals log">↗</button>
+        </span>
+        <span class="inline-flex items-center gap-0.5">
+          <button type="button" id="openRecordingLogBtn" class="hidden app-header-log-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition-colors" data-tooltip="Recorded price samples and research messages">Recording log</button>
+          <button type="button" data-log-popout="recording" class="hidden app-header-log-popout px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-500 text-xs font-medium transition-colors" title="Pop out recording log" aria-label="Pop out recording log">↗</button>
+        </span>
+      </div>
     </div>
-    <div class="flex flex-col gap-1 flex-1 justify-center max-w-md min-w-0">
-      <p id="headerInstrument" class="text-sm text-slate-300 truncate" title="Instrument">—</p>
-      <p id="headerMessage" class="text-xs text-amber-400 hidden min-w-0"></p>
-    </div>
-    <div class="flex items-center gap-3 flex-1 justify-end flex-wrap">
-      <span class="relative inline-flex items-center gap-0.5">
-        <button type="button" id="openAppLogBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition-colors" data-tooltip="Main app log — server messages; also saved on disk as app.log">Log</button>
-        <button type="button" data-log-popout="activity" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-500 text-xs font-medium transition-colors" title="Pop out activity log to another window" aria-label="Pop out activity log">↗</button>
-        <span id="appLogUnreadBadge" class="hidden absolute -top-0.5 right-6 min-w-[0.5rem] h-2 w-2 rounded-full bg-amber-500 ring-2 ring-slate-950 pointer-events-none" aria-hidden="true"></span>
-      </span>
-      <button type="button" id="openTransactionLogBtn" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition-colors" data-tooltip="Live IG deals — open and close rows with matching deal id">Deals log</button>
-      <button type="button" data-log-popout="deals" class="hidden px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-500 text-xs font-medium transition-colors" title="Pop out deals log" aria-label="Pop out deals log">↗</button>
-      <button type="button" id="openRecordingLogBtn" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition-colors" data-tooltip="Recorded price samples and research messages">Recording log</button>
-      <button type="button" data-log-popout="recording" class="hidden px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-500 text-xs font-medium transition-colors" title="Pop out recording log" aria-label="Pop out recording log">↗</button>
-      <span class="text-sm text-slate-500" id="status" data-tooltip="IG login and live price stream — not rules engine">Not logged in</span>
-      <span id="accountInfo" class="text-sm text-slate-500 hidden"></span>
-      <span class="text-slate-600">|</span>
-      <span class="text-slate-500 text-xs" data-tooltip="TRADEABLE=open, CLOSED=closed, EDIT=closed but can edit stops/limits, AUCTION=auction, SUSPENDED=suspended, OFFLINE=offline">Market state</span>
-      <span id="nowMarketState" class="font-mono text-slate-400 text-xs">—</span>
-      <span class="text-slate-500 text-xs" data-tooltip="Live=real-time prices, Delayed=delayed prices">Delay</span>
-      <span id="nowDelay" class="font-mono text-slate-400 text-xs">—</span>
-      <span class="text-slate-500 text-xs" data-tooltip="Today's market close time (UK local). — for 24/7 markets or when unavailable">Market closes at</span>
-      <span id="marketClosesAt" class="font-mono text-slate-400 text-xs">—</span>
-    </div>
+    <p id="headerMessage" class="app-header-message text-xs text-amber-400 hidden min-w-0" role="status"></p>
+    <span id="status" class="sr-only" aria-live="polite" data-tooltip="IG login and live price stream — see Trade overview">Not logged in</span>
   </header>
 
   <div id="disconnectBanner" class="hidden py-4 px-4 bg-red-600 text-white text-center font-bold text-lg shadow-lg" role="alert">
@@ -169,6 +162,7 @@
         <h2 class="text-lg font-semibold text-slate-200">Analysing recording</h2>
       </div>
       <div class="p-4 flex flex-col gap-4">
+        <p id="analyseProgressProfile" class="text-xs text-violet-300/95 font-medium font-mono leading-snug hidden">—</p>
         <div class="flex items-center gap-3">
           <svg class="animate-spin h-8 w-8 shrink-0 text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -374,6 +368,7 @@
         <h2 class="text-lg font-semibold text-slate-200">Backtest complete</h2>
       </div>
       <div class="p-4 text-sm text-slate-300 space-y-3">
+        <p id="analyseResultModalProfile" class="text-xs text-violet-300/95 font-medium font-mono leading-snug">—</p>
         <p id="analyseResultModalSummary" class="font-mono text-xs text-slate-200 whitespace-pre-wrap">—</p>
         <p id="analyseResultModalComment" class="text-slate-400 text-xs leading-relaxed">—</p>
         <div id="analyseResultRunNameSection" class="hidden pt-1 border-t border-slate-700/80">
@@ -518,6 +513,10 @@
               <button type="button" id="tradingRulesToggle" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors bg-emerald-600 hover:bg-emerald-500 text-white shrink-0" title="Start automated rules trading (manual Deal/Order disabled while running)">Start rules</button>
             </div>
           </div>
+          <p id="tradeOverviewContext" class="trade-overview-context">
+            <span id="tradeOverviewInstrument" class="trade-overview-context-instrument" title="Instrument">—</span>
+            <span id="tradeOverviewAccount" class="trade-overview-context-account hidden" data-tooltip="IG account">—</span>
+          </p>
         </div>
         <!-- Primary rules-engine status (human headline; detail tiles below) -->
         <div id="tradeOverviewEnginePrimary" class="trade-overview-engine-primary" aria-labelledby="tradeOverviewEngineHeadline">
@@ -547,10 +546,17 @@
             </div>
           </div>
           <div class="trade-session-status-block">
-            <span class="trade-session-status-block-label">Price stream</span>
+            <span class="trade-session-status-block-label" data-tooltip="IG login and live Lightstreamer prices">Price stream</span>
             <div class="trade-session-status-block-body">
               <span id="tradeOverviewStreamValue" class="trade-session-status-value trade-session-status-value--stopped">—</span>
               <span id="tradeOverviewStreamDetail" class="trade-session-status-detail">—</span>
+            </div>
+          </div>
+          <div class="trade-session-status-block">
+            <span class="trade-session-status-block-label" data-tooltip="TRADEABLE=open, CLOSED=closed, EDIT=edit stops only, AUCTION, SUSPENDED, OFFLINE">Market</span>
+            <div class="trade-session-status-block-body">
+              <span id="tradeOverviewMarketValue" class="trade-session-status-value trade-session-status-value--stopped font-mono text-sm">—</span>
+              <span id="tradeOverviewMarketDetail" class="trade-session-status-detail">—</span>
             </div>
           </div>
           <div class="trade-session-status-block">
@@ -666,6 +672,9 @@
           </div>
           <div class="rounded-lg bg-slate-800 border border-slate-700 p-2 space-y-0.5">
             <dl class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+              <dt class="text-slate-500" data-tooltip="IG market state for this instrument">Market</dt><dd id="nowMarketState" class="font-mono text-slate-300 text-xs">—</dd>
+              <dt class="text-slate-500" data-tooltip="Live=real-time prices, Delayed=delayed feed">Delay</dt><dd id="nowDelay" class="font-mono text-slate-400 text-xs">—</dd>
+              <dt class="text-slate-500" data-tooltip="Today's market close (CET/CEST). — for 24/7 or when unavailable">Closes</dt><dd id="marketClosesAt" class="font-mono text-slate-400 text-xs">—</dd>
               <dt class="text-slate-500" data-tooltip="Current vs previous tick (up/down/flat)">Trend</dt><dd id="nowTrend" class="font-mono text-xs">—</dd>
               <dt class="text-slate-500" data-tooltip="Offer price – price to buy at">Buy</dt><dd id="nowBuy" class="font-mono text-emerald-500">—</dd>
               <dt class="text-slate-500" data-tooltip="Bid price – price to sell at">Sell</dt><dd id="nowSell" class="font-mono text-red-500">—</dd>
@@ -1045,6 +1054,7 @@
       <section id="testRulesPanel" class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex-1 min-w-[320px] max-w-full hidden">
         <div class="mb-2">
           <h3 class="text-sm font-semibold text-violet-300">Research</h3>
+          <p id="researchWorkspaceInstrument" class="text-[11px] text-slate-500 font-mono truncate max-w-full" title="Instrument">—</p>
           <p class="text-[11px] text-slate-500 mt-0.5">Record prices and run simulated backtests — no orders sent to IG.</p>
         </div>
         <p class="text-[10px] text-amber-500/90 mb-2 border border-amber-700/40 rounded px-2 py-1 bg-amber-950/30" data-tooltip="Backtest uses the saved strategy for the profile you pick in step 2 — not unsaved Trade edits.">Simulated only — uses the saved profile’s rules (step 2). Live-like timing by default.</p>

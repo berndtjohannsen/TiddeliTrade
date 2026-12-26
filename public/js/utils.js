@@ -70,6 +70,38 @@ export function formatEngineStatusTooltip(status) {
   }
 }
 
+/** IG Lightstreamer marketDelay flag → readable label. */
+export function formatMarketDelayLabel(marketDelay) {
+  if (marketDelay === '0') return 'Live';
+  if (marketDelay === '1') return 'Delayed';
+  return marketDelay ? String(marketDelay) : '—';
+}
+
+/** Trade overview + Now panel — market state, delay, session close time. */
+export function syncTradeOverviewMarketMeta(state) {
+  if (!state) return;
+  var marketState = state.currentMarketState != null ? state.currentMarketState : '—';
+  var delayLabel = formatMarketDelayLabel(state.currentMarketDelay);
+  var overviewVal = document.getElementById('tradeOverviewMarketValue');
+  var overviewDet = document.getElementById('tradeOverviewMarketDetail');
+  if (overviewVal) {
+    overviewVal.textContent = marketState;
+    var tradeable = marketState === 'TRADEABLE';
+    overviewVal.className =
+      'trade-session-status-value font-mono text-sm ' +
+      (tradeable ? 'trade-session-status-value--running' : 'trade-session-status-value--stopped');
+  }
+  if (overviewDet) {
+    var parts = [];
+    if (delayLabel && delayLabel !== '—') parts.push('Prices: ' + delayLabel);
+    if (state.defaultCloseAt) {
+      var d = new Date(state.defaultCloseAt);
+      if (!isNaN(d.getTime())) parts.push('Closes ' + formatTimeWithTz(state.defaultCloseAt));
+    } else if (state.is24_7Market) parts.push('24/7 market');
+    overviewDet.textContent = parts.length ? parts.join(' · ') : '—';
+  }
+}
+
 /** Minutes since midnight for a timestamp in an IANA timezone (HH:MM schedule fields). */
 export function minutesInTimezone(ts, timeZone) {
   try {

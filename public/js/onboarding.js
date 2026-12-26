@@ -20,20 +20,27 @@ function formatInstrumentLabel(cfg) {
   return cfg.epic;
 }
 
-/** Header instrument: only when in workspace and logged in to IG (not on Home). */
+/** Workspace instrument line (Trade overview + Research), not in the compact header. */
 export function syncHeaderInstrument(state, cfg) {
-  var el = document.getElementById('headerInstrument');
-  if (!el) return;
+  var tradeEl = document.getElementById('tradeOverviewInstrument');
+  var researchEl = document.getElementById('researchWorkspaceInstrument');
   var onHome = isLaunchVisible();
   var loggedIn = state && (state.engineStatus === 'connected' || state.engineStatus === 'running');
-  if (onHome || !loggedIn || !cfg || !cfg.epic) {
-    el.textContent = '—';
-    el.title = 'Instrument';
-    return;
+  var label = '—';
+  var epicTitle = 'Instrument';
+  if (!onHome && loggedIn && cfg && cfg.epic) {
+    label = formatInstrumentLabel(cfg) || '—';
+    epicTitle = cfg.epic || epicTitle;
   }
-  var label = formatInstrumentLabel(cfg);
-  el.textContent = label || '—';
-  el.title = cfg.epic || 'Instrument';
+  if (tradeEl) {
+    tradeEl.textContent = label;
+    tradeEl.title = epicTitle;
+  }
+  if (researchEl) {
+    researchEl.textContent = label;
+    researchEl.title = epicTitle;
+    researchEl.classList.toggle('hidden', onHome || !loggedIn || !cfg || !cfg.epic);
+  }
 }
 
 function isLaunchVisible() {

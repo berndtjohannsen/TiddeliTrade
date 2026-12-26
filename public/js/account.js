@@ -4,7 +4,7 @@
 import { syncHeaderInstrument } from './onboarding.js';
 
 export function initAccount(socket, state, setBaseEnabled, clearDealMessage, onWorkspaceConnectionChange) {
-  var accountInfo = document.getElementById('accountInfo');
+  var overviewAccount = document.getElementById('tradeOverviewAccount');
   var mainPlaceholder = document.getElementById('mainPlaceholder');
   var splashHint = document.getElementById('splashHint');
 
@@ -47,13 +47,24 @@ export function initAccount(socket, state, setBaseEnabled, clearDealMessage, onW
     }
   }
 
+  function setOverviewAccountLine(text, tooltip) {
+    if (!overviewAccount) return;
+    if (!text) {
+      overviewAccount.classList.add('hidden');
+      overviewAccount.textContent = '';
+      overviewAccount.removeAttribute('data-tooltip');
+      return;
+    }
+    overviewAccount.textContent = text;
+    overviewAccount.classList.remove('hidden');
+    if (tooltip) overviewAccount.setAttribute('data-tooltip', tooltip);
+    else overviewAccount.removeAttribute('data-tooltip');
+  }
+
   function setAccount(data) {
-    if (!accountInfo) return;
     if (mainPlaceholder) mainPlaceholder.classList.remove('text-red-500');
     if (!data || !data.accountId) {
-      accountInfo.classList.add('hidden');
-      accountInfo.textContent = '';
-      accountInfo.removeAttribute('data-tooltip');
+      setOverviewAccountLine('', '');
       state.accountCurrency = '';
       updateProfileBadge();
       fetch('/api/config').then(function (r) { return r.json(); }).then(function (cfg) {
@@ -93,13 +104,12 @@ export function initAccount(socket, state, setBaseEnabled, clearDealMessage, onW
     var accountParts = [];
     if (data.accountId) accountParts.push(data.accountId);
     if (data.accountType) accountParts.push(data.accountType);
-    accountInfo.textContent = accountParts.length ? accountParts.join(' · ') : '';
-    accountInfo.setAttribute(
-      'data-tooltip',
+    var accountLine = accountParts.length ? accountParts.join(' · ') : '';
+    setOverviewAccountLine(
+      accountLine,
       (state.activeProfile === 'live' ? 'Live IG account' : 'Demo IG account') +
         (data.reroutingEnvironment ? ' · ' + data.reroutingEnvironment : '')
     );
-    accountInfo.classList.toggle('hidden', !accountParts.length);
     if (mainPlaceholder) mainPlaceholder.textContent = '';
     var sessionActive = state.engineStatus === 'running' || state.engineStatus === 'connected';
     setBaseEnabled(sessionActive);

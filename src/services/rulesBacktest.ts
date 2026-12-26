@@ -902,6 +902,8 @@ export interface BacktestTrade {
   lossInsight?: string;
   /** Peak unrealized P/L in deal currency while the position was open. */
   peakUnrealizedDeal?: number;
+  /** Worst (lowest) unrealized P/L in deal currency while open — adverse excursion for SL tuning. */
+  worstUnrealizedDeal?: number;
   /** Whether simulated DSL reached its trigger during this trade. */
   dslTriggerReached?: boolean;
   /** DSL trigger / trail gap in deal currency (snapshot at close). */
@@ -1774,6 +1776,7 @@ export function runBacktest(
     trade.profitLossDeal = trade.profitLoss * dealDenom;
     if (excursion) {
       trade.peakUnrealizedDeal = excursion.maxUnrealizedDeal;
+      trade.worstUnrealizedDeal = excursion.minUnrealizedDeal;
       trade.dslTriggerReached = excursion.dslTriggerReached;
       if (excursion.dslTriggerProfit != null) trade.dslTriggerProfit = excursion.dslTriggerProfit;
       if (excursion.dslTriggerProfit != null && excursion.dslLockProfit != null) {

@@ -1,6 +1,8 @@
 /**
  * Price updates and Now panel.
  */
+import { formatMarketDelayLabel, syncTradeOverviewMarketMeta } from './utils.js';
+
 export function initPrices(socket, state, log) {
   var nowBuy = document.getElementById('nowBuy');
   var nowSell = document.getElementById('nowSell');
@@ -18,6 +20,9 @@ export function initPrices(socket, state, log) {
       if (nowTime) nowTime.textContent = '—';
       if (nowMarketState) nowMarketState.textContent = '—';
       if (nowDelay) nowDelay.textContent = '—';
+      state.currentMarketState = null;
+      state.currentMarketDelay = null;
+      syncTradeOverviewMarketMeta(state);
       state.currentBid = null;
       state.currentOffer = null;
       state.currentSpread = null;
@@ -31,8 +36,11 @@ export function initPrices(socket, state, log) {
     if (nowSell) nowSell.textContent = data.bid || '—';
     if (nowSpread) nowSpread.textContent = data.spread || '—';
     if (nowTime) nowTime.textContent = data.updateTime || '—';
+    state.currentMarketState = data.marketState || null;
+    state.currentMarketDelay = data.marketDelay != null ? String(data.marketDelay) : null;
     if (nowMarketState) nowMarketState.textContent = data.marketState || '—';
-    if (nowDelay) nowDelay.textContent = (data.marketDelay === '1' ? 'Delayed' : data.marketDelay === '0' ? 'Live' : (data.marketDelay || '—'));
+    if (nowDelay) nowDelay.textContent = formatMarketDelayLabel(state.currentMarketDelay);
+    syncTradeOverviewMarketMeta(state);
     var bid = typeof data.bid === 'number' ? data.bid : parseFloat(data.bid);
     var offer = typeof data.offer === 'number' ? data.offer : parseFloat(data.offer);
     if (isNaN(bid)) bid = null;
@@ -64,6 +72,9 @@ export function initPrices(socket, state, log) {
     if (nowTime) nowTime.textContent = '—';
     if (nowMarketState) nowMarketState.textContent = '—';
     if (nowDelay) nowDelay.textContent = '—';
+    state.currentMarketState = null;
+    state.currentMarketDelay = null;
+    syncTradeOverviewMarketMeta(state);
     state.currentBid = null;
     state.currentOffer = null;
     state.currentSpread = null;

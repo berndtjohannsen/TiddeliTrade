@@ -18,7 +18,7 @@ import { initTradingRules } from './tradingRules.js';
 import { initTransactionLog } from './transactionLog.js';
 import { initAppView } from './appView.js';
 import { initOnboarding } from './onboarding.js';
-import { formatTimeWithTz, initAppConfirmModal, hideAppBootOverlay } from './utils.js';
+import { formatTimeWithTz, initAppConfirmModal, hideAppBootOverlay, syncTradeOverviewMarketMeta } from './utils.js';
 import { updateDynamicTpStatusDisplay } from './dynamicTpUi.js';
 
 const socket = io();
@@ -44,6 +44,7 @@ function applyMarketDetails(data) {
       el.textContent = '—';
     }
   }
+  syncTradeOverviewMarketMeta(state);
   var sentimentEl = document.getElementById('nowSentiment');
   if (sentimentEl) {
     var s = state.clientSentiment;

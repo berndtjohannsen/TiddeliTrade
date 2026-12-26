@@ -500,6 +500,37 @@ export function backtestRuleSetsFromRuleSets(ruleSets) {
   return out.length > 0 ? out : ['BUY', 'SELL'];
 }
 
+/** Trade tab BUY/SELL Enabled checkboxes (same as live rules engine). */
+export function readRulesBuyEnabledFromDom() {
+  var el = document.getElementById('tradingRulesBuyEnabled');
+  return !el || el.checked !== false;
+}
+
+export function readRulesSellEnabledFromDom() {
+  var el = document.getElementById('tradingRulesSellEnabled');
+  return !el || el.checked !== false;
+}
+
+/**
+ * Backtest directions: Enabled checkboxes + at least one enabled rule per side.
+ * engineControls from a saved profile override checkbox state when present.
+ */
+export function resolveBacktestRuleSets(ruleSets, engineControls) {
+  var withRules = backtestRuleSetsFromRuleSets(ruleSets);
+  var buyOn =
+    engineControls && engineControls.rulesBuyEnabled != null
+      ? engineControls.rulesBuyEnabled !== false
+      : readRulesBuyEnabledFromDom();
+  var sellOn =
+    engineControls && engineControls.rulesSellEnabled != null
+      ? engineControls.rulesSellEnabled !== false
+      : readRulesSellEnabledFromDom();
+  var out = [];
+  if (buyOn && withRules.indexOf('BUY') >= 0) out.push('BUY');
+  if (sellOn && withRules.indexOf('SELL') >= 0) out.push('SELL');
+  return out;
+}
+
 export function captureAnalyseOptionsFromDom(epic) {
   var fromDateEl = document.getElementById('testRulesFromDate');
   var toDateEl = document.getElementById('testRulesToDate');
@@ -619,6 +650,14 @@ export function applyEngineControlsSnapshot(controls) {
   if (maxRunDaysInput) {
     maxRunDaysInput.value = controls.maxRunDays != null && controls.maxRunDays > 0 ? String(controls.maxRunDays) : '';
   }
+  if (controls.rulesBuyEnabled != null) {
+    var buyEn = document.getElementById('tradingRulesBuyEnabled');
+    if (buyEn) buyEn.checked = controls.rulesBuyEnabled !== false;
+  }
+  if (controls.rulesSellEnabled != null) {
+    var sellEn = document.getElementById('tradingRulesSellEnabled');
+    if (sellEn) sellEn.checked = controls.rulesSellEnabled !== false;
+  }
   state.rulesForcedCloseTime = controls.forcedCloseTime || '';
   if (controls.scheduleTimezone) rulesScheduleTimezone = controls.scheduleTimezone;
   else if (!rulesScheduleTimezoneSavedOnInstrument) {
@@ -659,6 +698,8 @@ function readEngineControlsFromDom() {
     scheduleRepeatDaily: scheduleRepeat ? scheduleRepeat.checked !== false : true,
     forcedCloseTime: forcedClose && forcedClose.value ? forcedClose.value : '',
     maxRunDays: parseMaxRunDaysInput(maxRunDaysInput),
+    rulesBuyEnabled: readRulesBuyEnabledFromDom(),
+    rulesSellEnabled: readRulesSellEnabledFromDom(),
     scheduleTimezone: getRulesScheduleTimezone(),
     scheduleActiveDate: (function () {
       var repeatEl = document.getElementById('tradingRulesScheduleRepeatDaily');
@@ -680,7 +721,7 @@ export function getRulesForBacktest() {
     return {
       rules: built.ruleSets[0].rules.concat(built.ruleSets[1].rules),
       ruleSets: built.ruleSets,
-      backtestRuleSets: backtestRuleSetsFromRuleSets(built.ruleSets),
+      backtestRuleSets: resolveBacktestRuleSets(built.ruleSets, engineControls),
       probeShortMinutes: built.probeShortMinutes,
       probeMediumMinutes: built.probeMediumMinutes,
       probeLongMinutes: built.probeLongMinutes,
@@ -712,7 +753,7 @@ export function getRulesForBacktest() {
   return {
     rules: ruleSets[0].rules.concat(ruleSets[1].rules),
     ruleSets: ruleSets,
-    backtestRuleSets: backtestRuleSetsFromRuleSets(ruleSets),
+    backtestRuleSets: resolveBacktestRuleSets(ruleSets, engineControls),
     probeShortMinutes: isNaN(short) || short < 1 ? 5 : Math.min(short, 1440),
     probeMediumMinutes: isNaN(medium) || medium < 1 ? 60 : Math.min(Math.max(medium, 1), 10080),
     probeLongMinutes: (isNaN(long) || long < 1 ? 24 : Math.min(long, 720)) * 60,
@@ -959,11 +1000,11 @@ export function initTradingRules(
   var setProbesSettingsLockedFn = typeof setProbesSettingsLocked === 'function' ? setProbesSettingsLocked : function () {};
 
   function getRulesBuyEnabled() {
-    return !buyEnabledCheck || buyEnabledCheck.checked !== false;
+    return readRulesBuyEnabledFromDom();
   }
 
   function getRulesSellEnabled() {
-    return !sellEnabledCheck || sellEnabledCheck.checked !== false;
+    return readRulesSellEnabledFromDom();
   }
 
   function isBuyActive() {

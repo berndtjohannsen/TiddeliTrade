@@ -5,6 +5,7 @@ import {
   captureAnalyseOptionsFromDom,
   captureBacktestStrategySnapshot,
   captureEngineControlsSnapshot,
+  getRulesForBacktest,
   setActiveBacktestEngineControlsOverride,
   setActiveBacktestStrategyOverride
 } from './tradingRules.js';
@@ -305,6 +306,7 @@ function cloneTradesForSave(trades, maxTrades) {
       exitReason: t.exitReason,
       lossInsight: t.lossInsight,
       peakUnrealizedDeal: t.peakUnrealizedDeal,
+      worstUnrealizedDeal: t.worstUnrealizedDeal,
       dslTriggerReached: t.dslTriggerReached,
       dslTriggerProfit: t.dslTriggerProfit,
       dslTrailGap: t.dslTrailGap,
@@ -2198,6 +2200,10 @@ export function initBacktestProfiles(opts) {
     var profile = findProfile(epic, profileId);
     if (!profile) return Promise.resolve(null);
     var analyseOptions = captureAnalyseOptionsFromDom(epic);
+    var btDirs = getRulesForBacktest();
+    if (btDirs && btDirs.backtestRuleSets && btDirs.backtestRuleSets.length) {
+      analyseOptions.backtestRuleSets = btDirs.backtestRuleSets.slice();
+    }
     var key = daySetKey(analyseOptions, normalized);
     var customName = opts.runName != null ? String(opts.runName).trim() : '';
     var runName =
@@ -2516,9 +2522,20 @@ export function initBacktestProfiles(opts) {
     });
   }
 
+  /** Line shown in backtest result modal — Research step 2 profile that supplied rules. */
+  function researchBacktestProfileLine(epic) {
+    var targetId = getResearchTargetProfileId(epic);
+    if (!targetId) {
+      return 'Simulated rules: no trade profile selected (Research step 2)';
+    }
+    var p = findProfile(epic, targetId);
+    if (!p) return 'Simulated rules: trade profile not found (id ' + targetId + ')';
+    return 'Simulated rules: trade profile "' + p.name + '"';
+  }
+
   /**
    * Outcome after analyse for result modal + optional save prompt.
-   * @returns {{ kind: 'none'|'unchanged'|'save_new'|'update_run'|'save_copy', epic?: string, normalized?: object, profileName?: string, profileId?: string, runLabel?: string, suggestedName?: string, detail?: string, comment?: string }}
+   * @returns {{ kind: 'none'|'unchanged'|'save_new'|'update_run'|'save_copy', epic?: string, normalized?: object, profileName?: string, profileId?: string, profileLine?: string, runLabel?: string, suggestedName?: string, detail?: string, comment?: string }}
    */
   function getAnalyseProfileOutcome(payload, epicOverride) {
     var normalized = normalizeSavePayload(payload);
@@ -2527,12 +2544,14 @@ export function initBacktestProfiles(opts) {
     var epic = epicOverride || getEpic();
     if (!epic) return { kind: 'none' };
     var detail = formatReportDetailForModal(report);
+    var profileLine = researchBacktestProfileLine(epic);
     var targetId = getResearchTargetProfileId(epic);
     if (!targetId) {
       return {
         kind: 'save_new',
         epic: epic,
         normalized: normalized,
+        profileLine: profileLine,
         detail: detail,
         comment:
           'No profile selected for test runs. After OK you can save rules + this run as a new profile (e.g. Profile N).'
@@ -2544,6 +2563,7 @@ export function initBacktestProfiles(opts) {
         kind: 'save_new',
         epic: epic,
         normalized: normalized,
+        profileLine: profileLine,
         detail: detail,
         comment:
           'No profile selected for test runs. After OK you can save rules + this run as a new profile (e.g. Profile N).'
@@ -2568,6 +2588,7 @@ export function initBacktestProfiles(opts) {
         normalized: normalized,
         profileName: profile.name,
         profileId: profile.id,
+        profileLine: profileLine,
         runLabel: runLabel,
         detail: detail,
         comment:
@@ -2583,6 +2604,7 @@ export function initBacktestProfiles(opts) {
       normalized: normalized,
       profileName: profile.name,
       profileId: profile.id,
+      profileLine: profileLine,
       runLabel: runLabel,
       detail: detail,
       comment:
@@ -3044,6 +3066,9 @@ export function initBacktestProfiles(opts) {
     },
     getResearchTargetProfileId: function (epic) {
       return getResearchTargetProfileId(epic || getEpic());
+    },
+    getResearchBacktestProfileLine: function (epic) {
+      return researchBacktestProfileLine(epic || getEpic());
     },
     getSavedProfileRunGate: function (epic) {
       return getSavedProfileRunGate(epic || getEpic());

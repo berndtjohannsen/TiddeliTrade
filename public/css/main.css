@@ -56,6 +56,77 @@
   visibility: visible;
 }
 
+/* Screen-reader only (header status for assistive tech) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* App header — compact: nav + logs only; session detail lives in Trade overview */
+.app-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  background: rgb(15 23 42);
+  border-bottom: 1px solid rgb(30 41 59);
+}
+@media (min-width: 640px) {
+  .app-header {
+    padding: 0.625rem 1rem;
+  }
+}
+.app-header-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+.app-header-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+.app-header-version {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .app-header-version {
+    max-width: 5.25rem;
+  }
+  .app-header-log-popout {
+    display: none;
+  }
+}
+.app-header-logs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 0.35rem;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.app-header-message {
+  padding: 0 0.125rem;
+  line-height: 1.35;
+}
+
 /* Header Demo/Live — status text, not a button (change account on Home → Account) */
 .profile-indicator {
   display: inline-flex;
@@ -316,6 +387,37 @@
   flex-direction: column;
   gap: 0.5rem;
   min-width: 0;
+}
+.trade-overview-context {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: rgb(148 163 184);
+  min-width: 0;
+}
+.trade-overview-context-instrument {
+  font-weight: 600;
+  color: rgb(226 232 240);
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.trade-overview-context-account {
+  color: rgb(100 116 139);
+  font-family: ui-monospace, monospace;
+  font-size: 0.6875rem;
+}
+.trade-overview-context-account::before {
+  content: '·';
+  margin-right: 0.5rem;
+  color: rgb(71 85 105);
 }
 .trade-overview-title-row {
   display: flex;
