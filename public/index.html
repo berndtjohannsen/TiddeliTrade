@@ -515,6 +515,8 @@
           </div>
           <p id="tradeOverviewContext" class="trade-overview-context">
             <span id="tradeOverviewInstrument" class="trade-overview-context-instrument" title="Instrument">—</span>
+            <span id="tradeOverviewProfile" class="trade-overview-context-profile hidden" data-tooltip="Trade profile loaded for rules">—</span>
+            <span id="tradeOverviewOpenTrade" class="trade-overview-context-open hidden" data-tooltip="Open position on this instrument">—</span>
             <span id="tradeOverviewAccount" class="trade-overview-context-account hidden" data-tooltip="IG account">—</span>
           </p>
         </div>
@@ -1137,7 +1139,7 @@
         </div>
         <div id="backtestProfilesSection" class="mb-2 flex flex-col gap-1.5 text-xs border border-violet-700/40 rounded-lg p-2 bg-slate-900/60">
           <p id="researchProfileActiveSummary" class="text-[11px] text-violet-300/90 font-medium font-mono truncate" data-tooltip="Trade profile used for backtest rules — click a row below">2. Trade profile · — select below —</p>
-          <p id="researchBacktestProfileHint" class="text-[10px] text-slate-500">Backtest uses saved rules from the selected profile (not unsaved Trade edits).</p>
+          <p id="researchBacktestProfileHint" class="text-[10px] text-slate-500">Backtest uses the selected profile’s saved rules and probe lookbacks. Loading or saving that profile on Trade updates live probes to match.</p>
           <span id="backtestProfileActiveLabel" class="hidden" aria-hidden="true"></span>
           <div class="mt-1 pt-1 border-t border-slate-700/60">
             <span class="text-slate-400 font-medium text-[11px]">Trade profiles</span>

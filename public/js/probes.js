@@ -15,6 +15,7 @@ import {
   nearestSampleIndex
 } from './priceChartCore.js';
 import { formatTimeWithTz } from './utils.js';
+import { persistProbePeriodsToServer, readProbePeriodsMinutesFromDom } from './probePeriods.js';
 
 const MAX_SAMPLES = 100000;
 const SAMPLE_INTERVAL_MS = 1000;
@@ -64,14 +65,7 @@ export function initProbes(socket, state, log) {
   var longSamples = document.getElementById('probeLongSamples');
 
   function getPeriods() {
-    var short = parseInt(shortInput && shortInput.value, 10);
-    var medium = parseInt(mediumInput && mediumInput.value, 10);
-    var long = parseInt(longInput && longInput.value, 10);
-    var shortMin = isNaN(short) || short < 1 ? 5 : Math.min(short, 1440);
-    var mediumMin = isNaN(medium) || medium < 1 ? 60 : Math.min(Math.max(medium, 1), 10080);
-    var longMin = (isNaN(long) || long < 1 ? 24 : Math.min(long, 720)) * 60;
-    if (longMin <= mediumMin) longMin = Math.min(mediumMin * 24, 720 * 60);
-    return { short: shortMin, medium: mediumMin, long: longMin };
+    return readProbePeriodsMinutesFromDom();
   }
 
   function computeStats(samples) {
@@ -881,23 +875,20 @@ export function initProbes(socket, state, log) {
   });
 
   function savePeriods() {
-    var p = getPeriods();
-    fetch('/api/config', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ui: {
-          probesShortPeriod: p.short,
-          probesMediumPeriod: p.medium,
-          probesLongPeriod: p.long
-        }
-      })
-    }).then(function (r) { return r.json(); }).catch(function () {});
+    persistProbePeriodsToServer(getPeriods()).then(function () {
+      render();
+    });
   }
 
-  if (shortInput) shortInput.addEventListener('change', function () { savePeriods(); render(); });
-  if (mediumInput) mediumInput.addEventListener('change', function () { savePeriods(); render(); });
-  if (longInput) longInput.addEventListener('change', function () { savePeriods(); render(); });
+  if (shortInput) shortInput.addEventListener('change', savePeriods);
+  if (mediumInput) mediumInput.addEventListener('change', savePeriods);
+  if (longInput) longInput.addEventListener('change', savePeriods);
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('tiddeli:probe-periods-changed', function () {
+      render();
+    });
+  }
 
   fetch('/api/config').then(function (r) { return r.json(); }).then(function (cfg) {
     var ui = cfg.ui || {};

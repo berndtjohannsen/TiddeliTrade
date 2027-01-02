@@ -18,6 +18,12 @@ import {
 } from './utils.js';
 import { state } from './state.js';
 import {
+  applyProbePeriodsMinutesToDom,
+  probePeriodsFromStrategy,
+  readProbePeriodsMinutesFromDom,
+  syncLiveProbePeriodsFromStrategy
+} from './probePeriods.js';
+import {
   applyDynamicTpFromConfig,
   applyDynamicTpUiState,
   isDynamicTpEnabled,
@@ -32,7 +38,7 @@ import {
   getRulesDynamicSlConfigError
 } from './dynamicTpUi.js';
 import { PROBE_LOW_COVERAGE_PCT, serverProbeCoverageReady } from './probeSamples.js';
-import { summarizeOpenPositionsForOverview } from './positions.js';
+import { describeOpenTradesForOverview, summarizeOpenPositionsForOverview } from './positions.js';
 
 var RULE_LEFT = [
   { value: 'Buy', label: 'Buy' },
@@ -448,12 +454,7 @@ export function captureBacktestStrategySnapshot() {
   var sellTp = document.getElementById('rulesSellTp');
   var sellSl = document.getElementById('rulesSellSl');
   var sellMode = document.getElementById('rulesSellTpSlMode');
-  var shortEl = document.getElementById('probeShortPeriod');
-  var mediumEl = document.getElementById('probeMediumPeriod');
-  var longEl = document.getElementById('probeLongPeriod');
-  var short = parseInt(shortEl && shortEl.value, 10);
-  var medium = parseInt(mediumEl && mediumEl.value, 10);
-  var long = parseInt(longEl && longEl.value, 10);
+  var probeMins = readProbePeriodsMinutesFromDom();
   var dslBuy = readDynamicSlScope('buy');
   var dslSell = readDynamicSlScope('sell');
   return {
@@ -477,9 +478,9 @@ export function captureBacktestStrategySnapshot() {
       buy: { enabled: dslBuy.enabled, trigger: dslBuy.trigger || null, lock: dslBuy.lock || null },
       sell: { enabled: dslSell.enabled, trigger: dslSell.trigger || null, lock: dslSell.lock || null }
     },
-    probeShortMinutes: isNaN(short) || short < 1 ? 5 : Math.min(short, 1440),
-    probeMediumMinutes: isNaN(medium) || medium < 1 ? 60 : Math.min(Math.max(medium, 1), 10080),
-    probeLongMinutes: (isNaN(long) || long < 1 ? 24 : Math.min(long, 720)) * 60
+    probeShortMinutes: probeMins.short,
+    probeMediumMinutes: probeMins.medium,
+    probeLongMinutes: probeMins.long
   };
 }
 
@@ -744,19 +745,14 @@ export function getRulesForBacktest() {
     { direction: 'BUY', rules: flattenRuleGroups(buyRg), dealSize: buySize ? (buySize.value.trim() || '1') : '1', takeProfit: isDynamicTpEnabled('buy') ? null : (buyTp && buyTp.value.trim() ? buyTp.value.trim() : null), stopLoss: buySl && buySl.value.trim() ? buySl.value.trim() : null, tpSlMode: buyMode ? buyMode.value : 'rate' },
     { direction: 'SELL', rules: flattenRuleGroups(sellRg), dealSize: sellSize ? (sellSize.value.trim() || '1') : '1', takeProfit: isDynamicTpEnabled('sell') ? null : (sellTp && sellTp.value.trim() ? sellTp.value.trim() : null), stopLoss: sellSl && sellSl.value.trim() ? sellSl.value.trim() : null, tpSlMode: sellMode ? sellMode.value : 'rate' }
   ];
-  var shortEl = document.getElementById('probeShortPeriod');
-  var mediumEl = document.getElementById('probeMediumPeriod');
-  var longEl = document.getElementById('probeLongPeriod');
-  var short = parseInt(shortEl && shortEl.value, 10);
-  var medium = parseInt(mediumEl && mediumEl.value, 10);
-  var long = parseInt(longEl && longEl.value, 10);
+  var probeMinsDom = readProbePeriodsMinutesFromDom();
   return {
     rules: ruleSets[0].rules.concat(ruleSets[1].rules),
     ruleSets: ruleSets,
     backtestRuleSets: resolveBacktestRuleSets(ruleSets, engineControls),
-    probeShortMinutes: isNaN(short) || short < 1 ? 5 : Math.min(short, 1440),
-    probeMediumMinutes: isNaN(medium) || medium < 1 ? 60 : Math.min(Math.max(medium, 1), 10080),
-    probeLongMinutes: (isNaN(long) || long < 1 ? 24 : Math.min(long, 720)) * 60,
+    probeShortMinutes: probeMinsDom.short,
+    probeMediumMinutes: probeMinsDom.medium,
+    probeLongMinutes: probeMinsDom.long,
     dynamicSlBuy: { enabled: isDynamicTpEnabled('buy'), trigger: readDynamicSlScope('buy').trigger, lock: readDynamicSlScope('buy').lock },
     dynamicSlSell: { enabled: isDynamicTpEnabled('sell'), trigger: readDynamicSlScope('sell').trigger, lock: readDynamicSlScope('sell').lock },
     engineControls: engineControls
@@ -820,6 +816,7 @@ export function initTradingRules(
   var overviewEngineSubline = document.getElementById('tradeOverviewEngineSubline');
   var overviewDealsValue = document.getElementById('tradeOverviewDealsValue');
   var overviewDealsDetail = document.getElementById('tradeOverviewDealsDetail');
+  var tradeOverviewOpenTradeEl = document.getElementById('tradeOverviewOpenTrade');
   var overviewPositionValue = document.getElementById('tradeOverviewPositionValue');
   var overviewPositionValueDetail = document.getElementById('tradeOverviewPositionValueDetail');
   var overviewLogPlValue = document.getElementById('tradeOverviewLogPlValue');
@@ -1318,28 +1315,55 @@ export function initTradingRules(
     return { key: 'stopped' };
   }
 
+  function getOverviewEpic() {
+    var epicSelect = document.getElementById('epicSelect');
+    return (epicSelect && epicSelect.value) || (state && state.savedEpic) || '';
+  }
+
+  function syncTradeOverviewOpenTrade() {
+    if (!tradeOverviewOpenTradeEl) return;
+    var trade = describeOpenTradesForOverview(state, getOverviewEpic());
+    tradeOverviewOpenTradeEl.classList.remove(
+      'trade-overview-context-open--buy',
+      'trade-overview-context-open--sell',
+      'trade-overview-context-open--pending'
+    );
+    if (!trade.hasOpen) {
+      tradeOverviewOpenTradeEl.textContent = '';
+      tradeOverviewOpenTradeEl.classList.add('hidden');
+      tradeOverviewOpenTradeEl.removeAttribute('title');
+      return;
+    }
+    tradeOverviewOpenTradeEl.textContent = trade.contextText || '—';
+    tradeOverviewOpenTradeEl.classList.remove('hidden');
+    if (trade.directionClass === 'buy') tradeOverviewOpenTradeEl.classList.add('trade-overview-context-open--buy');
+    else if (trade.directionClass === 'sell') tradeOverviewOpenTradeEl.classList.add('trade-overview-context-open--sell');
+    else if (trade.pending) tradeOverviewOpenTradeEl.classList.add('trade-overview-context-open--pending');
+    tradeOverviewOpenTradeEl.setAttribute(
+      'title',
+      trade.pending ? 'Position opening — direction shows when IG confirms' : 'Open position on current instrument'
+    );
+  }
+
   /** Open positions + working orders vs max parallel (rules engine slots). */
   function formatOpenDealsOverview() {
-    var positions = state.currentPositions || [];
-    var orders = state.currentWorkingOrders || [];
     var used = countOpenDealSlots();
     var max = getMaxParallelDeals();
-    var parts = [];
-    if (positions.length) {
-      parts.push(positions.length + ' position' + (positions.length !== 1 ? 's' : ''));
-    }
-    if (orders.length) {
-      parts.push(orders.length + ' working order' + (orders.length !== 1 ? 's' : ''));
-    }
-    var detail = parts.length ? parts.join(' · ') : 'No open positions or orders';
-    if (state.rulesDealPending) {
-      detail = 'Rules deal pending IG sync · ' + detail;
-    } else if (state.dealInProgress) {
-      detail = 'Deal in progress · ' + detail;
+    var trade = describeOpenTradesForOverview(state, getOverviewEpic());
+    if (trade.hasOpen && trade.primaryValue != null) {
+      var detailParts = [];
+      if (trade.detailLine) detailParts.push(trade.detailLine);
+      detailParts.push('slot ' + used + '/' + max);
+      return {
+        value: trade.primaryValue,
+        detail: detailParts.join(' · '),
+        directionClass: trade.directionClass
+      };
     }
     return {
       value: used + ' / ' + max,
-      detail: detail
+      detail: 'No open positions or orders',
+      directionClass: null
     };
   }
 
@@ -1591,6 +1615,7 @@ export function initTradingRules(
   }
 
   function applyOpenPositionValueToOverview() {
+    syncTradeOverviewOpenTrade();
     if (!overviewPositionValue && !overviewPositionValueDetail) return;
     var epicSelect = document.getElementById('epicSelect');
     var epic = (epicSelect && epicSelect.value) || (state && state.savedEpic) || '';
@@ -1713,7 +1738,11 @@ export function initTradingRules(
       overviewDealsValue.textContent = dealsUi.value;
       var slotsFull = rulesEngineRunning && countOpenDealSlots() >= getMaxParallelDeals();
       var dealsClass = 'trade-session-status-value--stopped';
-      if (rulesEngineRunning) {
+      if (dealsUi.directionClass === 'buy') {
+        dealsClass = 'trade-session-status-value--buy';
+      } else if (dealsUi.directionClass === 'sell') {
+        dealsClass = 'trade-session-status-value--sell';
+      } else if (rulesEngineRunning) {
         dealsClass = slotsFull ? 'trade-session-status-value--connecting' : 'trade-session-status-value--running';
       } else if (countOpenDealSlots() > 0) {
         dealsClass = 'trade-session-status-value--running';
@@ -3397,18 +3426,8 @@ export function initTradingRules(
       writeRulesDynamicSlScope('buy', !!db.enabled, db.trigger, db.lock);
       writeRulesDynamicSlScope('sell', !!ds.enabled, ds.trigger, ds.lock);
     }
-    if (strategy.probeShortMinutes != null) {
-      var shortP = document.getElementById('probeShortPeriod');
-      if (shortP) shortP.value = strategy.probeShortMinutes;
-    }
-    if (strategy.probeMediumMinutes != null) {
-      var medP = document.getElementById('probeMediumPeriod');
-      if (medP) medP.value = strategy.probeMediumMinutes;
-    }
-    if (strategy.probeLongMinutes != null) {
-      var longP = document.getElementById('probeLongPeriod');
-      if (longP) longP.value = Math.max(1, Math.min(720, Math.round(strategy.probeLongMinutes / 60)));
-    }
+    var strategyProbes = probePeriodsFromStrategy(strategy);
+    if (strategyProbes) applyProbePeriodsMinutesToDom(strategyProbes);
     applyDynamicTpUiState();
     updateRulesEstTpSlDisplay();
   }
@@ -3861,6 +3880,7 @@ export function initTradingRules(
       if (profile.strategy) applyRuleSetsSnapshot(profile.strategy);
       applyEngineControlsSnapshot(profile.engineControls);
       saveRules();
+      syncLiveProbePeriodsFromStrategy(profile.strategy);
       updateDealEnabled();
     }
   };

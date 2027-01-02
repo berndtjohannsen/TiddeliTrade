@@ -62,6 +62,102 @@ export function summarizeOpenPositionsForOverview(state, currentEpic) {
   };
 }
 
+function openOverviewDirectionClass(dir) {
+  if (dir === 'BUY') return 'buy';
+  if (dir === 'SELL') return 'sell';
+  return null;
+}
+
+function formatOverviewPositionLine(pos) {
+  var dir = (pos.direction || '').toUpperCase();
+  if (dir !== 'BUY' && dir !== 'SELL') dir = 'Open';
+  var size = pos.size != null ? String(pos.size) : '?';
+  var lvl = pos.level != null && !isNaN(pos.level) ? Number(pos.level).toFixed(2) : '—';
+  return dir + ' ' + size + ' @ ' + lvl;
+}
+
+/**
+ * Open position / pending deal for Overview (direction + size @ level).
+ * @param {object} state
+ * @param {string} [epic]
+ */
+export function describeOpenTradesForOverview(state, epic) {
+  var closed = state.recentlyClosedDealIds || {};
+  var positions = (state.currentPositions || []).filter(function (p) {
+    return p && p.dealId && !closed[p.dealId] && (!epic || !p.epic || p.epic === epic);
+  });
+  var orders = (state.currentWorkingOrders || []).filter(function (o) {
+    return o && (!epic || !o.epic || o.epic === epic);
+  });
+
+  if (positions.length === 1 && orders.length === 0) {
+    var one = positions[0];
+    var oneDir = (one.direction || '').toUpperCase();
+    var line = formatOverviewPositionLine(one);
+    return {
+      hasOpen: true,
+      direction: oneDir === 'BUY' || oneDir === 'SELL' ? oneDir : null,
+      directionClass: openOverviewDirectionClass(oneDir),
+      primaryValue: oneDir === 'BUY' || oneDir === 'SELL' ? oneDir : 'Open',
+      detailLine: line.replace(/^(BUY|SELL|Open)\s/, ''),
+      contextText: line
+    };
+  }
+
+  if (positions.length > 0) {
+    var lines = positions.map(formatOverviewPositionLine);
+    var dirs = [];
+    positions.forEach(function (p) {
+      var d = (p.direction || '').toUpperCase();
+      if ((d === 'BUY' || d === 'SELL') && dirs.indexOf(d) < 0) dirs.push(d);
+    });
+    var primary = String(positions.length) + ' open';
+    if (orders.length) primary += ' · ' + orders.length + ' order' + (orders.length !== 1 ? 's' : '');
+    return {
+      hasOpen: true,
+      direction: dirs.length === 1 ? dirs[0] : null,
+      directionClass: dirs.length === 1 ? openOverviewDirectionClass(dirs[0]) : null,
+      primaryValue: primary,
+      detailLine: lines.join(' · '),
+      contextText: lines.join(' · ')
+    };
+  }
+
+  if (orders.length > 0) {
+    var orderLabel = orders.length + ' order' + (orders.length !== 1 ? 's' : '');
+    return {
+      hasOpen: true,
+      direction: null,
+      directionClass: null,
+      primaryValue: orderLabel,
+      detailLine: 'Working orders only',
+      contextText: orderLabel
+    };
+  }
+
+  var pendingEpic = state.pendingRulesPositionEpic;
+  var pendingForEpic =
+    state.rulesDealPending ||
+    state.dealInProgress ||
+    (pendingEpic && (!epic || pendingEpic === epic));
+  if (pendingForEpic) {
+    var pendDir = state.dealJustPlaced && state.dealJustPlaced.direction;
+    pendDir = pendDir ? String(pendDir).toUpperCase() : null;
+    if (pendDir !== 'BUY' && pendDir !== 'SELL') pendDir = null;
+    return {
+      hasOpen: true,
+      pending: true,
+      direction: pendDir,
+      directionClass: pendDir ? openOverviewDirectionClass(pendDir) : 'pending',
+      primaryValue: pendDir || '…',
+      detailLine: 'Deal in progress — syncing position',
+      contextText: pendDir ? 'Opening ' + pendDir + '…' : 'Opening position…'
+    };
+  }
+
+  return { hasOpen: false };
+}
+
 function dispatchPositionsOverviewChanged() {
   if (typeof window !== 'undefined' && window.dispatchEvent) {
     window.dispatchEvent(new CustomEvent('tiddeli:positions-overview-changed'));

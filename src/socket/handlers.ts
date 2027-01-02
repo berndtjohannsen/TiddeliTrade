@@ -871,13 +871,41 @@ async function recordTransactionFromPosition(
   }
 }
 
-/** Deal ids with scheduled close in the next 60s (not overdue) — forced sweep defers to avoid double-close. */
-function scheduledCloseDeferDealIds(now: number, entries: ScheduledCloseEntry[]): Set<string> {
-  return new Set(
-    entries
-      .filter((s) => s.closeAt > now && s.closeAt <= now + 60000)
-      .map((s) => s.dealId)
-  );
+/** Run scheduled rows that are due (or within 60s) for these deal ids before forced flatten. */
+async function runDueScheduledClosesForDeals(
+  session: IgSession,
+  io: Server,
+  dealIds: Set<string>,
+  now: number
+): Promise<void> {
+  if (dealIds.size === 0) return;
+  const due = scheduledCloses.filter((s) => dealIds.has(s.dealId) && s.closeAt <= now + 60000);
+  if (due.length === 0) return;
+  for (const s of due) {
+    const ok = await executeScheduledCloseEntry(session, io, s, 'Position closed at scheduled time');
+    if (ok) {
+      scheduledCloses = scheduledCloses.filter((row) => row.dealId !== s.dealId);
+    }
+  }
+  saveScheduledCloses(scheduledCloses);
+  emitScheduledCloses(io);
+}
+
+/** Positions IG still lists after we already logged a close (stale listing). */
+function filterGhostClosedPositions(
+  positions: Awaited<ReturnType<typeof getPositions>>,
+  epicTrim: string
+): { open: Awaited<ReturnType<typeof getPositions>>; ghostCount: number } {
+  const forEpic = positions.filter((p) => p.epic === epicTrim);
+  const open = forEpic.filter((p) => {
+    const id = (p.dealId || '').trim();
+    return !id || !loggedClosedDealIds.has(id);
+  });
+  return { open, ghostCount: forEpic.length - open.length };
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -1168,22 +1196,41 @@ export function registerSocketHandlers(io: Server): void {
   const MARKET_DETAILS_REUSE_MS = 120000;
   let persistStreamSamplesWhileTrading = false;
 
-  /** @returns true when epic has no open positions left (forced close done for today). */
+  /** @returns true when epic has no open positions left (or only stale IG listings of already-closed deals). */
   async function executeRulesForcedCloseSweep(epic: string): Promise<boolean> {
-    if (!currentSession) return true;
+    if (!currentSession) return false;
     const cfg = loadConfig();
     const epicTrim = (epic?.trim() || cfg.epic || '').trim();
     if (!epicTrim) return true;
     let anyError = false;
     try {
-      const positions = await getPositions(currentSession);
-      const forEpic = positions.filter((p) => p.epic === epicTrim);
-      if (forEpic.length === 0) return true;
       const now = Date.now();
-      const scheduledDeferIds = scheduledCloseDeferDealIds(now, scheduledCloses);
+      let positions = await getPositions(currentSession);
+      let filtered = filterGhostClosedPositions(positions, epicTrim);
+      if (filtered.open.length === 0) {
+        if (filtered.ghostCount > 0) {
+          io.emit(
+            'log',
+            `Rules forced close: IG still listing ${filtered.ghostCount} already-closed deal(s) — treating as flat`
+          );
+        }
+        return true;
+      }
+      await runDueScheduledClosesForDeals(
+        currentSession,
+        io,
+        new Set(filtered.open.map((p) => p.dealId)),
+        now
+      );
+      positions = await getPositions(currentSession);
+      filtered = filterGhostClosedPositions(positions, epicTrim);
+      if (filtered.open.length === 0) {
+        return true;
+      }
+      const forEpic = filtered.open;
       for (const pos of forEpic) {
-        if (scheduledDeferIds.has(pos.dealId)) {
-          io.emit('log', `Rules forced close deferred (${pos.dealId}): scheduled close due within 60s`);
+        const dealId = (pos.dealId || '').trim();
+        if (dealId && loggedClosedDealIds.has(dealId)) {
           continue;
         }
         try {
@@ -1234,14 +1281,26 @@ export function registerSocketHandlers(io: Server): void {
         }
       }
       await pollAndEmitPositions(currentSession, io);
-      const after = await getPositions(currentSession);
-      const stillOpen = after.filter((p) => p.epic === epicTrim);
-      if (stillOpen.length > 0) {
+      await sleepMs(1500);
+      let after = await getPositions(currentSession);
+      let afterFiltered = filterGhostClosedPositions(after, epicTrim);
+      if (afterFiltered.open.length > 0 && afterFiltered.ghostCount > 0) {
+        await sleepMs(1500);
+        after = await getPositions(currentSession);
+        afterFiltered = filterGhostClosedPositions(after, epicTrim);
+      }
+      if (afterFiltered.open.length > 0) {
         io.emit(
           'log',
-          `Rules forced close incomplete — ${stillOpen.length} position(s) still open for ${epicTrim} (will retry)`
+          `Rules forced close incomplete — ${afterFiltered.open.length} position(s) still open for ${epicTrim} (will retry)`
         );
         return false;
+      }
+      if (afterFiltered.ghostCount > 0) {
+        io.emit(
+          'log',
+          `Rules forced close: IG still listing ${afterFiltered.ghostCount} already-closed deal(s) — treating as flat`
+        );
       }
       return !anyError;
     } catch (err) {

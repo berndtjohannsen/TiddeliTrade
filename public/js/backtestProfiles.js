@@ -9,6 +9,7 @@ import {
   setActiveBacktestEngineControlsOverride,
   setActiveBacktestStrategyOverride
 } from './tradingRules.js';
+import { syncLiveProbePeriodsFromStrategy } from './probePeriods.js';
 import {
   buildPersonalExportEnvelope,
   defaultImportedProfileName,
@@ -508,6 +509,8 @@ export function initBacktestProfiles(opts) {
 
   var listEl = document.getElementById('tradeProfilesList');
   var tradeActiveSummaryEl = document.getElementById('tradeProfileActiveSummary');
+  var tradeOverviewProfileEl = document.getElementById('tradeOverviewProfile');
+  var tradeOverviewRulesRunning = false;
   var tradeSaveBtn = document.getElementById('tradeProfileSaveBtn');
   var tradeUpdateBtn = document.getElementById('tradeProfileUpdateBtn');
   var tradeRevertBtn = document.getElementById('tradeProfileRevertBtn');
@@ -1195,6 +1198,7 @@ export function initBacktestProfiles(opts) {
     }
     var profile = findProfile(epic, id);
     profileBaselineByEpic[epic] = profile ? fingerprintFromProfile(profile) : '';
+    if (profile && profile.strategy) syncLiveProbePeriodsFromStrategy(profile.strategy);
     syncTradeProfileDirtyUi(epic);
   }
 
@@ -1291,6 +1295,7 @@ export function initBacktestProfiles(opts) {
       tradeRevertBtn.disabled = !dirty;
     }
     if (epic) renderList(epic);
+    syncTradeOverviewProfile(epic);
     if (typeof window !== 'undefined' && window.dispatchEvent) {
       window.dispatchEvent(new CustomEvent('tiddeli:profile-run-gate-changed', { detail: { epic: epic } }));
     }
@@ -1367,6 +1372,45 @@ export function initBacktestProfiles(opts) {
     tradeSaveBtn.disabled = !hasEpic;
   }
 
+  /** Overview context line — which saved profile is loaded (and whether rules are running it). */
+  function syncTradeOverviewProfile(epic) {
+    if (!tradeOverviewProfileEl) return;
+    epic = epic || getEpic();
+    tradeOverviewProfileEl.classList.remove(
+      'trade-overview-context-profile--dirty',
+      'trade-overview-context-profile--custom',
+      'trade-overview-context-profile--running'
+    );
+    if (!epic) {
+      tradeOverviewProfileEl.textContent = '—';
+      tradeOverviewProfileEl.classList.add('hidden');
+      tradeOverviewProfileEl.removeAttribute('title');
+      return;
+    }
+    var id = getActiveTradeProfileId(epic);
+    var p = id ? findProfile(epic, id) : null;
+    var dirty = isActiveProfileDirty(epic);
+    if (p) {
+      tradeOverviewProfileEl.textContent = p.name + (dirty ? ' · unsaved' : '');
+      tradeOverviewProfileEl.classList.toggle('trade-overview-context-profile--dirty', dirty);
+      if (tradeOverviewRulesRunning) tradeOverviewProfileEl.classList.add('trade-overview-context-profile--running');
+      tradeOverviewProfileEl.setAttribute(
+        'title',
+        dirty
+          ? 'Trade profile "' + p.name + '" — Trade tab has unsaved edits vs this saved profile'
+          : 'Trade profile "' + p.name + '" — rules and probes use this snapshot when you start rules'
+      );
+    } else {
+      tradeOverviewProfileEl.textContent = 'Custom (not saved)';
+      tradeOverviewProfileEl.classList.add('trade-overview-context-profile--custom');
+      tradeOverviewProfileEl.setAttribute(
+        'title',
+        'No saved trade profile loaded — save or load a profile before rules trading'
+      );
+    }
+    tradeOverviewProfileEl.classList.remove('hidden');
+  }
+
   /** Sync Trade profile toolbar (list is the only picker — no duplicate dropdown). */
   function syncTradeProfileActiveSummary(epic) {
     if (!tradeActiveSummaryEl) return;
@@ -1389,6 +1433,7 @@ export function initBacktestProfiles(opts) {
     tradeActiveSummaryEl.title = rulesBlockProfileApply()
       ? PROFILE_APPLY_BLOCKED_MSG
       : 'Active Trade profile — click a row below to change';
+    syncTradeOverviewProfile(epic);
   }
 
   function renderTradeSelect(epic) {
@@ -1459,6 +1504,7 @@ export function initBacktestProfiles(opts) {
       }
     }
     applyResearchBacktestOverrides(epic, getResearchTargetProfileId(epic) || '');
+    if (profile.strategy) syncLiveProbePeriodsFromStrategy(profile.strategy);
     return true;
   }
 
@@ -2133,6 +2179,7 @@ export function initBacktestProfiles(opts) {
         profileBaselineByEpic[epic] = currentProfileSettingsFingerprint();
         syncTradeProfileDirtyUi(epic);
         renderTradeSelect(epic);
+        syncLiveProbePeriodsFromStrategy(strategy);
         if (profilesLog) profilesLog('Updated profile "' + next.name + '"');
         return next;
       });
@@ -3044,6 +3091,10 @@ export function initBacktestProfiles(opts) {
 
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('tiddeli:rules-engine-running', syncProfileApplyLock);
+    window.addEventListener('tiddeli:rules-engine-running', function (ev) {
+      tradeOverviewRulesRunning = !!(ev && ev.detail && ev.detail.running);
+      syncTradeOverviewProfile(getEpic());
+    });
   }
 
   fetchProfiles().then(function () {

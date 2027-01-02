@@ -123,6 +123,8 @@ type EpicRuntime = StreamDiagRuntime & {
   samplesForCoverage: Array<{ ts: number; marketState?: string | null }>;
   dayStartBuy: number | null;
   forcedCloseLastRunDate: string | null;
+  /** Calendar day (schedule tz) whose flatten is still owed — retry until flat, including after midnight. */
+  forcedClosePendingDayKey: string | null;
   pausedUntil: number | null;
   consecutiveLossCount: number;
   lossStreakDayKey: string | null;
@@ -332,6 +334,21 @@ function isPastForcedClose(nowMs: number, fcTime: string, tz: string): boolean {
   return minutesInTimezone(nowMs, tz) >= fcMin;
 }
 
+function shouldRunForcedCloseSweep(
+  nowMs: number,
+  fcTime: string,
+  tz: string,
+  rt: EpicRuntime
+): { run: boolean; obligationDayKey: string | null } {
+  const today = dateKeyInTimezone(nowMs, tz);
+  if (rt.forcedClosePendingDayKey) {
+    return { run: true, obligationDayKey: rt.forcedClosePendingDayKey };
+  }
+  if (!isPastForcedClose(nowMs, fcTime, tz)) return { run: false, obligationDayKey: null };
+  if (rt.forcedCloseLastRunDate === today) return { run: false, obligationDayKey: null };
+  return { run: true, obligationDayKey: today };
+}
+
 async function runForcedCloseIfNeeded(
   deps: LiveRulesEngineDeps,
   epic: string,
@@ -342,14 +359,18 @@ async function runForcedCloseIfNeeded(
   const inst = getInstrumentSettings(epic);
   const fc = forcedCloseTime(cfg, inst);
   const tz = scheduleTimezone(cfg, inst);
-  if (!fc || !isPastForcedClose(nowMs, fc, tz)) return;
-  const today = dateKeyInTimezone(nowMs, tz);
-  if (rt.forcedCloseLastRunDate === today) return;
-  deps.log(`Server rules forced close at ${fc} — flattening open positions`);
+  if (!fc) return;
+  const { run, obligationDayKey } = shouldRunForcedCloseSweep(nowMs, fc, tz, rt);
+  if (!run || !obligationDayKey) return;
+  if (!rt.forcedClosePendingDayKey) {
+    deps.log(`Server rules forced close at ${fc} — flattening open positions`);
+  }
   const complete = await deps.runForcedCloseSweep(epic);
   if (complete) {
-    rt.forcedCloseLastRunDate = today;
+    rt.forcedCloseLastRunDate = obligationDayKey;
+    rt.forcedClosePendingDayKey = null;
   } else {
+    rt.forcedClosePendingDayKey = obligationDayKey;
     deps.log('Server rules forced close incomplete — will retry on next maintenance tick');
   }
 }
@@ -480,6 +501,7 @@ function getRuntime(epic: string): EpicRuntime {
       samplesForCoverage: [],
       dayStartBuy: null,
       forcedCloseLastRunDate: null,
+      forcedClosePendingDayKey: null,
       pausedUntil: null,
       consecutiveLossCount: 0,
       lossStreakDayKey: null,
